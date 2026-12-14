@@ -1,0 +1,94 @@
+import { beforeEach, expect, test, vi } from 'vitest'
+import type { Playlist, Track } from '../vk/models'
+
+const h = vi.hoisted(() => ({
+  played: [] as Track[][],
+  playNext: [] as Track[][],
+  addToQueue: [] as Track[][],
+  spPlaylistTracks: [] as Track[],
+}))
+
+vi.mock('../player/store', () => ({
+  usePlayer: {
+    getState: () => ({
+      queue: null,
+      playList: (tracks: Track[]) => void h.played.push(tracks),
+      playNext: (tracks: Track[]) => void h.playNext.push(tracks),
+      addToQueue: (tracks: Track[]) => void h.addToQueue.push(tracks),
+    }),
+  },
+}))
+vi.mock('../spotify/api', () => ({
+  getPlaylistOrAlbum: async () => ({ playlist: {}, tracks: h.spPlaylistTracks }),
+  setPlaylistSaved: async () => {},
+  setAlbumSaved: async () => {},
+}))
+
+const { queryClient } = await import('./queryClient')
+const { spKeys } = await import('../spotify/queries')
+const { playlistMenuItems, trackMenuItems } = await import('./trackActions')
+
+beforeEach(() => {
+  queryClient.clear()
+  h.played.length = 0
+  h.playNext.length = 0
+  h.addToQueue.length = 0
+  h.spPlaylistTracks = []
+})
+
+const labels = (t: Track) => trackMenuItems(t).flatMap((i) => ('label' in i && i.label ? [i.label] : []))
+
+test("a SoundCloud track's menu has no VK-only items", () => {
+  const t = { service: 'sc', id: 402, ownerId: 5, key: 'sc_402', artist: 'A', title: 'T', duration: 1, urlFetchedAt: 0, explicit: false, artists: [{ id: '5', name: 'A' }], playable: true, hasLyrics: false, liked: false, permalink: 'https://soundcloud.com/a/t', album: { id: 1, ownerId: 1, title: 'x' } } as Track
+  const got = labels(t)
+  for (const vkOnly of ['Добавить в плейлист', 'Отправить другу', 'Перейти к альбому', 'Добавить в Мою музыку']) expect(got).not.toContain(vkOnly)
+  expect(got).toContain('Нравится')
+  expect(got).toContain('Открыть в SoundCloud')
+  expect(got).toContain('Скопировать ссылку')
+  expect(labels({ ...t, liked: true })).toContain('Убрать из лайков')
+})
+
+test("every service's track menu offers a Alcyrel album", async () => {
+  const vkTrack = { id: 1, ownerId: 5, key: '5_1', artist: 'A', title: 'T', duration: 1, urlFetchedAt: 0, explicit: false, artists: [], playable: true, hasLyrics: false, liked: false } as Track
+  for (const t of [vkTrack, { ...vkTrack, service: 'sc', key: 'sc_1', permalink: 'https://soundcloud.com/a/t' } as Track]) {
+    const item = trackMenuItems(t).find((i) => i.label === 'Добавить в альбом SheltBee')
+    expect(item?.submenu).toBeDefined()
+    expect((await item!.submenu!())[0].label).toBe('Новый альбом…')
+  }
+})
+
+test('playlistMenuItems enables on-demand playback for cards (tracks=undefined) and reflects cached Spotify library state', async () => {
+  const spId = '37i9dQZF1DXcBWIGoYBM5M'
+  const spPlaylist: Playlist = {
+    service: 'spotify',
+    id: 1,
+    spotifyId: spId,
+    ownerId: 0,
+    title: 'Today Top Hits',
+    count: 1,
+    covers: [],
+    isOwn: false,
+    isFollowed: false,
+    canEdit: false,
+    type: 'playlist',
+  }
+  const spTrack = { service: 'spotify', spotifyId: '4cOdK2wGLETKBW3PvgPWqT', id: 1, ownerId: 0, key: 'sp_4cOdK2wGLETKBW3PvgPWqT', artist: 'A', title: 'T', duration: 100, urlFetchedAt: 0, explicit: false, artists: [], playable: true, hasLyrics: false, liked: false } as Track
+  h.spPlaylistTracks = [spTrack]
+
+  // When tracks is undefined (from a card or sidebar), Play/Next/Queue are enabled and fetch tracks on demand.
+  const menuFromCard = playlistMenuItems(spPlaylist, undefined)
+  const playItem = menuFromCard.find((i) => 'label' in i && i.label === 'Играть')
+  expect(playItem?.disabled).toBe(false)
+  await playItem?.onSelect?.()
+  expect(h.played).toEqual([[spTrack]])
+
+  // When tracks is explicitly empty [], playback actions are disabled.
+  const menuEmpty = playlistMenuItems(spPlaylist, [])
+  expect(menuEmpty.find((i) => 'label' in i && i.label === 'Играть')?.disabled).toBe(true)
+
+  // Before caching in myPlaylists, menu offers "Сохранить плейлист"; once cached, offers "Убрать из медиатеки".
+  expect(menuFromCard.some((i) => 'label' in i && i.label === 'Сохранить плейлист')).toBe(true)
+  queryClient.setQueryData(spKeys.myPlaylists(), [spPlaylist])
+  const menuSaved = playlistMenuItems(spPlaylist, undefined)
+  expect(menuSaved.some((i) => 'label' in i && i.label === 'Убрать из медиатеки')).toBe(true)
+})

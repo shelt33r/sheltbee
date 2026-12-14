@@ -1,0 +1,107 @@
+.center {
+  display: grid;
+  place-items: center;
+  min-height: 50vh;
+}
+
+.person {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 4px 0;
+  border-radius: 12px;
+}
+
+.person:hover .personName {
+  color: var(--label);
+}
+
+.personName {
+  max-width: 100%;
+  color: var(--label-2);
+  font: var(--t-headline);
+}
+
+/* a profile picture in the page header: round, smaller than a cover */
+.avatar {
+  width: 180px;
+  height: 180px;
+  border-radius: 50%;
+  box-shadow: var(--shadow-art);
+}
+
+/* A profile's tabs, and the «Ещё» under a list */
+.tabs {
+  display: flex;
+  margin: 4px 0 18px;
+}
+
+.more {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 18px 0 8px;
+}
+/* «Лента»: what SoundCloud did not answer */
+.feedNote {
+  margin: 0 0 12px;
+  color: var(--label-3);
+  font: 400 13px/18px var(--font);
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+  gap: 22px 18px;
+}
+
+/* «Подписки»: the people one follows */
+.peopleGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 24px 16px;
+}
+
+.personSub {
+  margin-top: -4px;
+  color: var(--label-2);
+  font: var(--t-caption);
+}
+
+/* «Лента»: who put a thing up, reposted or liked it, and when */
+.who {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.who[data-compact] {
+  margin-top: 4px;
+}
+.whoPerson {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--label);
+  font: 500 13px/18px var(--font);
+  text-align: left;
+  cursor: pointer;
+}
+.whoPerson:hover span {
+  text-decoration: underline;
+}
+.who[data-compact] .whoPerson {
+  color: var(--label-2);
+  font-size: 12px;
+}
+.whoWhat {
+  color: var(--label-3);
+  font: 400 12px/16px var(--font);
+}

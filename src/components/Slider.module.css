@@ -1,0 +1,84 @@
+.slider {
+  /* The track is drawn at its active height and squashed with scaleY at rest. */
+  --track-active: 9px;
+  --track-scale: 0.56;
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 22px;
+  width: 100%;
+  touch-action: none;
+  cursor: default;
+}
+.slider[data-size='sm'] {
+  --track-active: 7px;
+  --track-scale: 0.57;
+}
+.slider[data-size='lg'] {
+  --track-active: 12px;
+  --track-scale: 0.58;
+  height: 28px;
+}
+.track {
+  position: relative;
+  width: 100%;
+  height: var(--track-active);
+  border-radius: var(--r-pill);
+  background: rgba(255, 255, 255, 0.16);
+  overflow: hidden;
+  transform: scaleY(var(--track-scale));
+  transition: transform var(--dur-2) var(--ease-out);
+}
+.slider:hover .track,
+.slider[data-dragging] .track {
+  transform: scaleY(1);
+}
+.buffered,
+.fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: inherit;
+}
+.buffered {
+  background: rgba(255, 255, 255, 0.16);
+}
+.fill {
+  background: rgba(255, 255, 255, 0.72);
+  transition: background-color var(--dur-2) var(--ease-out);
+}
+.slider:hover .fill,
+.slider[data-dragging] .fill {
+  background: #fff;
+}
+.slider[data-tone='accent'] .fill {
+  background: var(--accent);
+}
+.slider[data-disabled] {
+  opacity: 0.35;
+  pointer-events: none;
+}
+.slider:focus-visible {
+  box-shadow: none;
+}
+.slider:focus-visible .track {
+  outline: 2px solid color-mix(in oklab, var(--accent) 70%, transparent);
+  outline-offset: 3px;
+}
+.slider[data-orientation='vertical'] {
+  justify-content: center;
+  width: 24px;
+  height: 100%;
+}
+.slider[data-orientation='vertical'] .track {
+  width: var(--track-active);
+  height: 100%;
+  transform: scaleX(var(--track-scale));
+}
+.slider[data-orientation='vertical']:hover .track,
+.slider[data-orientation='vertical'][data-dragging] .track {
+  transform: scaleX(1);
+}
+.slider[data-orientation='vertical'] .buffered,
+.slider[data-orientation='vertical'] .fill {
+  inset: auto 0 0 0;
+}

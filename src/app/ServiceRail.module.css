@@ -1,0 +1,113 @@
+.rail {
+  position: relative;
+  z-index: 11;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 0;
+  background: var(--mat-thick);
+  backdrop-filter: var(--mat-blur-strong);
+  -webkit-backdrop-filter: var(--mat-blur-strong);
+  box-shadow: 0.5px 0 0 var(--separator-soft);
+}
+
+.drag {
+  width: 100%;
+  height: var(--titlebar-h);
+  flex: none;
+}
+
+.rest {
+  width: 100%;
+  flex: 1;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding-top: 2px;
+}
+
+.service {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 15px;
+  /* a service not picked is a grey mark on its dark tile; the picked one shows its colour */
+  opacity: 0.7;
+  filter: grayscale(1);
+}
+
+/* Pure red (#ff0033) has low sRGB luma (58/255) under grayscale(1); lift idle mark to match Spotify/SoundCloud */
+.service:not([data-on]):not(:hover) {
+  --yt-mark: #96969e;
+}
+
+/* the ring in the service's colour around the chosen one */
+.service::after {
+  content: '';
+  position: absolute;
+  inset: 1px;
+  border-radius: 15px;
+  box-shadow: 0 0 0 2px var(--ring);
+  opacity: 0;
+  transform: scale(0.92);
+  pointer-events: none;
+}
+
+.service:hover,
+.service[data-on] {
+  opacity: 1;
+  filter: none;
+}
+
+.service[data-on]::after {
+  opacity: 1;
+  transform: none;
+}
+
+.service[data-out]:not([data-on]) {
+  opacity: 0.35;
+}
+
+.service[data-out]:not([data-on]):hover {
+  opacity: 0.8;
+}
+
+/* Alcyrel: matches the #1f1f23 monochrome tile + grey glyph of idle services, lighting up in full violet on hover/pick */
+.service[data-mine='true']:not([data-on]):not(:hover) {
+  opacity: 0.75;
+  filter: grayscale(1) contrast(0.88) brightness(1.18);
+}
+
+.mine {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+}
+
+.divider {
+  width: 24px;
+  height: 1px;
+  margin: -2px 0;
+  background: var(--separator-soft);
+}
+
+.service:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .service,
+  .service::after {
+    transition:
+      opacity 160ms var(--ease-out),
+      filter 160ms var(--ease-out),
+      transform 160ms var(--ease-out);
+  }
+}

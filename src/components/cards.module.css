@@ -1,0 +1,696 @@
+/* ── Carousel ─────────────────────────────────────────────── */
+.section {
+  margin: 8px 0 34px;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 260px;
+}
+.sectionHead {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.sectionHeadText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.sectionSubtitle {
+  font: 500 12.5px/16px var(--font);
+  color: var(--label-2);
+}
+.sectionTitle {
+  font: var(--t-title2);
+  letter-spacing: var(--track-title);
+  margin: 0;
+}
+.sectionLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.sectionLink svg {
+  color: var(--label-3);
+  transition:
+    transform 160ms ease,
+    color 160ms ease;
+}
+.sectionLink:hover svg,
+.sectionLink:focus-visible svg {
+  color: var(--label);
+  transform: translateX(3px);
+}
+.sectionAction {
+  font: 500 14px/18px var(--font);
+  color: var(--accent-text);
+  padding: 4px 8px;
+  border-radius: 7px;
+}
+.sectionAction:hover {
+  background: var(--fill-4);
+}
+.carousel {
+  position: relative;
+}
+.track {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: var(--card, 176px);
+  gap: 20px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-padding: 0 2px;
+  padding: 2px 2px 8px;
+  scrollbar-width: none;
+}
+.track::-webkit-scrollbar {
+  display: none;
+}
+.arrow {
+  position: absolute;
+  top: calc(var(--card, 176px) / 2 - 18px);
+  z-index: 2;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(36, 36, 40, 0.94);
+  box-shadow: var(--shadow-1), 0 0 0 0.5px rgba(255, 255, 255, 0.14);
+  opacity: 0;
+  transition: opacity var(--dur-2) var(--ease-out), transform var(--dur-2) var(--ease-out);
+}
+.carousel:hover .arrow:not(:disabled) {
+  opacity: 1;
+}
+.arrow:active {
+  transform: scale(0.92);
+}
+.arrow:disabled {
+  pointer-events: none;
+}
+.prev {
+  left: -14px;
+}
+/* For strips that are not square cards (track grids): centred on the strip's height */
+.arrowMiddle {
+  top: 50%;
+  margin-top: -18px;
+}
+.next {
+  right: -14px;
+}
+
+/* ── Playlist card ────────────────────────────────────────── */
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  scroll-snap-align: start;
+  text-align: left;
+  min-width: 0;
+}
+.cover {
+  position: relative;
+  border-radius: 12px;
+  transition: transform var(--dur-3) cubic-bezier(0.22, 1, 0.36, 1);
+}
+.cover > :first-child {
+  box-shadow: var(--shadow-1);
+}
+.card:hover .cover {
+  transform: translateY(-2px);
+}
+.card:active .cover {
+  transform: scale(0.97);
+}
+.coverActions {
+  position: absolute;
+  inset: auto 10px 10px 10px;
+  display: flex;
+  justify-content: space-between;
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity var(--dur-2) var(--ease-out), transform var(--dur-2) var(--ease-out);
+}
+.card:hover .coverActions,
+.card:focus-within .coverActions {
+  opacity: 1;
+  transform: none;
+}
+.coverBtn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(24, 24, 28, 0.86);
+  color: #fff;
+  transition: transform var(--dur-1) var(--ease-out), background-color var(--dur-1) var(--ease-out);
+}
+.coverBtn:hover {
+  background: var(--accent);
+}
+.coverBtn:active {
+  transform: scale(0.9);
+}
+.cardTitle {
+  width: 100%;
+  min-height: 18px;
+  text-align: left;
+  font: 500 14px/18px var(--font);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cardSub {
+  height: 17px;
+  font: 400 13px/17px var(--font);
+  color: var(--label-2);
+  margin-top: -2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* plays, under the subtitle */
+.cardPlays {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  height: 16px;
+  margin-top: -2px;
+  font: 400 12px/16px var(--font);
+  color: var(--label-3);
+  font-variant-numeric: tabular-nums;
+}
+.cardPlays svg {
+  flex: none;
+}
+.newCard {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border-radius: 12px;
+  background: var(--fill-4);
+  box-shadow: inset 0 0 0 1.5px var(--fill-3);
+  color: var(--accent-text);
+  transition: background-color var(--dur-1) var(--ease-out);
+}
+.card:hover .newCard {
+  background: var(--fill-3);
+}
+
+/* ── Recommended playlist card ("Слушайте друг друга") ───── */
+.rec {
+  --rec: var(--accent);
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border-radius: 18px;
+  overflow: hidden;
+  background: rgba(24, 24, 28, 0.78);
+  box-shadow: var(--shadow-1), inset 0 0 0 0.5px rgba(255, 255, 255, 0.1);
+  scroll-snap-align: start;
+  transition: transform var(--dur-2) var(--ease-out), box-shadow var(--dur-2) var(--ease-out);
+}
+.rec:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-2), inset 0 0 0 0.5px rgba(255, 255, 255, 0.18);
+}
+.recHead {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+  min-height: 136px;
+  padding: 12px 14px 14px;
+  color: #fff;
+  background: color-mix(in srgb, var(--rec) 38%, #14151a);
+  cursor: pointer;
+}
+.recHead::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(
+    to bottom,
+    rgba(10, 11, 15, 0.28) 0%,
+    rgba(12, 13, 18, 0.52) 52%,
+    rgba(22, 22, 26, 0.92) 100%
+  );
+}
+.recBg {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.84;
+  filter: blur(18px) saturate(1.24) brightness(0.84);
+  transform: scale(1.16);
+  transition: transform var(--dur-3) var(--ease-out), opacity var(--dur-2) var(--ease-out);
+}
+.recHead:hover .recBg {
+  transform: scale(1.22);
+  opacity: 0.92;
+}
+.recTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+.recMatch {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  min-width: 0;
+  padding: 3px 9px 3px 4px;
+  border-radius: 999px;
+  background: rgba(8, 9, 13, 0.44);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 0.5px solid rgba(255, 255, 255, 0.16);
+  font: 500 11.5px/15px var(--font);
+  color: rgba(255, 255, 255, 0.9);
+}
+.recMatch b {
+  flex: none;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.18);
+  font-weight: 700;
+  font-size: 11px;
+  line-height: 15px;
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+}
+.recMain {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.recCover {
+  flex: none;
+  border-radius: 10px;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.46), inset 0 0 0 0.5px rgba(255, 255, 255, 0.2);
+  transition: transform var(--dur-2) var(--ease-out);
+}
+.recHead:hover .recCover {
+  transform: scale(1.035);
+}
+.recMeta {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  flex: 1;
+}
+.recTitle {
+  font: 700 15.5px/19.5px var(--font);
+  letter-spacing: -0.018em;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: break-word;
+  word-break: normal;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.5);
+}
+.recOwner {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font: 500 12.5px/16px var(--font);
+  color: rgba(255, 255, 255, 0.84);
+}
+.recOwner > :first-child {
+  flex: none;
+}
+.recPlay {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+  border: 0.5px solid rgba(255, 255, 255, 0.22);
+  opacity: 0.78;
+  transition:
+    opacity var(--dur-1) var(--ease-out),
+    transform var(--dur-1) var(--ease-out),
+    background-color var(--dur-1) var(--ease-out),
+    border-color var(--dur-1) var(--ease-out);
+}
+.recHead:hover .recPlay,
+.recHead:focus-within .recPlay {
+  opacity: 1;
+  background: var(--accent);
+  border-color: transparent;
+  transform: scale(1.05);
+}
+.recTracks {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 7px 8px 8px;
+  border-top: 0.5px solid rgba(255, 255, 255, 0.08);
+}
+.recRow {
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 6px;
+  border-radius: 10px;
+  cursor: default;
+  transition: background-color var(--dur-1) var(--ease-out);
+}
+.recRow:hover {
+  background: rgba(255, 255, 255, 0.07);
+}
+.recRow[aria-disabled] {
+  opacity: 0.38;
+}
+.recArt {
+  position: relative;
+}
+.recArtPlay {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.46);
+  color: #fff;
+  opacity: 0;
+  transition: opacity var(--dur-1) var(--ease-out);
+}
+.recRow:hover .recArtPlay,
+.recArtPlay[data-on] {
+  opacity: 1;
+}
+.recText {
+  min-width: 0;
+}
+.recTrack {
+  font: 500 13.5px/17.5px var(--font);
+}
+.recRow[data-current] .recTrack {
+  color: var(--accent-text);
+}
+.recArtist {
+  font: 400 12.5px/16.5px var(--font);
+  color: var(--label-2);
+}
+.recTime {
+  font: 400 12.5px/16.5px var(--font);
+  font-variant-numeric: tabular-nums;
+  color: var(--label-3);
+}
+
+/* ── Grid ─────────────────────────────────────────────────── */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+  gap: 26px 20px;
+}
+
+/* ── States ───────────────────────────────────────────────── */
+.state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 8px;
+  padding: 64px 24px;
+  color: var(--label-2);
+}
+.stateIcon {
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  display: grid;
+  place-items: center;
+  background: var(--fill-4);
+  color: var(--label-2);
+  margin-bottom: 8px;
+}
+.stateTitle {
+  font: var(--t-title3);
+  color: var(--label);
+  margin: 0;
+}
+.stateText {
+  font: var(--t-callout);
+  max-width: 420px;
+  margin: 0 0 10px;
+}
+.skeleton {
+  background: linear-gradient(90deg, var(--fill-4) 0%, var(--fill-3) 40%, var(--fill-4) 80%);
+  background-size: 300% 100%;
+  animation: shimmer 1.4s linear infinite;
+  border-radius: 8px;
+}
+@keyframes shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -50% 0;
+  }
+}
+.skRow {
+  display: grid;
+  grid-template-columns: 28px 40px 1fr 60px;
+  align-items: center;
+  gap: 12px;
+  height: 56px;
+  padding: 0 10px;
+}
+
+/* ── VK Mix hero ──────────────────────────────────────────── */
+/* Glass lit from inside by the exact cover/wallpaper mesh palette so it harmonizes seamlessly with the backdrop. */
+.mix {
+  --aura-1: var(--accent);
+  --aura-2: color-mix(in oklab, var(--accent) 62%, #7c3aed);
+  --aura-3: color-mix(in oklab, var(--accent) 55%, #06b6d4);
+  --aura-4: #101224;
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 28px;
+  min-height: 208px;
+  padding: 30px 34px;
+  margin-bottom: 34px;
+  border-radius: 26px;
+  background: linear-gradient(
+    125deg,
+    color-mix(in oklab, var(--aura-1) 30%, rgba(16, 17, 24, 0.74)) 0%,
+    color-mix(in oklab, var(--aura-2) 26%, rgba(14, 15, 22, 0.78)) 52%,
+    color-mix(in oklab, var(--aura-4) 68%, rgba(12, 13, 20, 0.84)) 100%
+  );
+  backdrop-filter: var(--mat-blur-strong);
+  -webkit-backdrop-filter: var(--mat-blur-strong);
+  box-shadow:
+    var(--shadow-2),
+    inset 0 0 0 0.5px color-mix(in oklab, var(--aura-1) 28%, rgba(255, 255, 255, 0.16)),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  isolation: isolate;
+}
+.mix:first-child {
+  margin-top: 6px;
+}
+.mixAura {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+.mixAura i {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(48px);
+  opacity: 0.62;
+  animation: mix-drift 18s var(--ease-in-out) infinite alternate;
+}
+.mixAura i:nth-child(1) {
+  width: 50%;
+  height: 130%;
+  left: -12%;
+  top: -42%;
+  background: var(--aura-1);
+}
+.mixAura i:nth-child(2) {
+  width: 44%;
+  height: 120%;
+  right: 2%;
+  top: -18%;
+  background: var(--aura-2);
+  opacity: 0.54;
+  animation-duration: 23s;
+  animation-direction: alternate-reverse;
+}
+.mixAura i:nth-child(3) {
+  width: 54%;
+  height: 105%;
+  left: 26%;
+  bottom: -62%;
+  background: var(--aura-3);
+  opacity: 0.48;
+  animation-duration: 27s;
+}
+@keyframes mix-drift {
+  to {
+    transform: translate(12%, 10%) scale(1.18);
+  }
+}
+.mix[data-live] .mixAura i {
+  opacity: 0.78;
+}
+.mix[data-paused] .mixAura i {
+  animation-play-state: paused;
+}
+.mix[data-aura='glass'] {
+  background: var(--mat-thin);
+}
+.mix[data-aura='glass'] .mixAura {
+  display: none;
+}
+.mixBody {
+  min-width: 0;
+}
+.mixTitle {
+  font: 800 42px/46px var(--font);
+  letter-spacing: -0.035em;
+  margin: 0 0 22px;
+}
+.mixActions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.mixPlay,
+.mixNext {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: 44px;
+  border-radius: var(--r-pill);
+  font: 600 15px/1 var(--font);
+  transition:
+    transform var(--dur-2) var(--ease-out),
+    filter var(--dur-1) var(--ease-out),
+    background-color var(--dur-1) var(--ease-out);
+}
+.mixPlay {
+  padding: 0 22px 0 16px;
+  background: linear-gradient(
+    135deg,
+    color-mix(in oklab, var(--aura-1) 72%, #242038) 0%,
+    color-mix(in oklab, var(--aura-2) 68%, #1d1a30) 100%
+  );
+  color: #fff;
+  box-shadow:
+    0 10px 24px -8px color-mix(in oklab, var(--aura-1) 58%, rgba(0, 0, 0, 0.5)),
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.24),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+.mixPlay:hover {
+  filter: brightness(1.1);
+}
+.mixNext {
+  padding: 0 18px 0 14px;
+  background: color-mix(in oklab, var(--aura-2) 22%, rgba(255, 255, 255, 0.1));
+  color: #fff;
+  box-shadow: inset 0 0 0 0.5px color-mix(in oklab, var(--aura-2) 34%, rgba(255, 255, 255, 0.2));
+}
+.mixNext:hover {
+  background: color-mix(in oklab, var(--aura-2) 32%, rgba(255, 255, 255, 0.16));
+}
+.mixPlay:active,
+.mixNext:active {
+  transform: scale(0.95);
+}
+/* Fanned covers: the front one is what plays (or a taste of the catalog). */
+.mixStack {
+  position: relative;
+  width: 236px;
+  height: 150px;
+  margin-right: 6px;
+}
+.mixCover {
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  width: 138px;
+  margin-left: -69px;
+  border-radius: 14px;
+  box-shadow: 0 18px 36px -12px rgba(0, 0, 0, 0.7), 0 0 0 0.5px rgba(255, 255, 255, 0.14);
+  transition: transform var(--dur-3) var(--ease-out);
+}
+.mixCover[data-i='1'] {
+  transform: translateX(-46px) rotate(-9deg) scale(0.88);
+  filter: brightness(0.82);
+}
+.mixCover[data-i='2'] {
+  transform: translateX(46px) rotate(9deg) scale(0.88);
+  filter: brightness(0.82);
+}
+.mix:hover .mixCover[data-i='1'] {
+  transform: translateX(-62px) rotate(-12deg) scale(0.88);
+}
+.mix:hover .mixCover[data-i='2'] {
+  transform: translateX(62px) rotate(12deg) scale(0.88);
+}
+.mixEq {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.45);
+  backdrop-filter: var(--mat-blur);
+}
+@media (max-width: 760px) {
+  .mixStack {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rec,
+  .recBg,
+  .recCover,
+  .recPlay,
+  .mixCover {
+    transition: none;
+  }
+  .rec:hover,
+  .recHead:hover .recBg,
+  .recHead:hover .recCover,
+  .recHead:hover .recPlay {
+    transform: none;
+  }
+  .mixAura i,
+  .skeleton {
+    animation: none !important;
+  }
+}
