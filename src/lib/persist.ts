@@ -1,4 +1,4 @@
-import { isTauri } from './tauri'
+import { invoke, isTauri } from './tauri'
 
 type StoreLike = { get<T>(key: string): Promise<T | undefined>; set(key: string, value: unknown): Promise<void>; save(): Promise<void> }
 
@@ -18,10 +18,14 @@ function store(name: string): Promise<StoreLike> {
   return s
 }
 
-/** Reads a JSON document persisted under `name` (Tauri store file, or localStorage in a browser). */
+/** Reads a JSON document persisted under `name` (portable `data/config/` in Tauri, or localStorage in a browser). */
 export async function loadJSON<T>(name: string): Promise<T | null> {
   try {
-    if (isTauri()) return ((await (await store(name)).get<T>('data')) ?? null) as T | null
+    if (isTauri()) {
+      const portable = await invoke<T | null>('portable_read_json', { name }).catch(() => null)
+      if (portable !== null && portable !== undefined) return portable
+      return ((await (await store(name)).get<T>('data')) ?? null) as T | null
+    }
     const raw = localStorage.getItem(`nocturne:${name}`)
     return raw ? (JSON.parse(raw) as T) : null
   } catch {
@@ -32,6 +36,10 @@ export async function loadJSON<T>(name: string): Promise<T | null> {
 export async function saveJSON(name: string, data: unknown): Promise<void> {
   try {
     if (isTauri()) {
+      const saved = await invoke('portable_write_json', { name, data })
+        .then(() => true)
+        .catch(() => false)
+      if (saved) return
       const s = await store(name)
       await s.set('data', data)
       await s.save()

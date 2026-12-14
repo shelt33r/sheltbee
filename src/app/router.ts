@@ -36,24 +36,28 @@ export type Route =
   /** «Моё»: Alcyrel's own albums, across services */
   | { name: 'albums' }
   | { name: 'album'; id: string }
+  | { name: 'local-library' }
 
 /** Which service a page belongs to; null for the shared ones («Моё», settings). */
 export function routeService(r: Route): ServiceId | null {
   if (r.name === 'spotify' || r.name.startsWith('spotify-')) return 'spotify'
   if (r.name.startsWith('sc-')) return 'sc'
   if (r.name.startsWith('yt-')) return 'youtube'
-  if (r.name === 'recent' || r.name === 'settings' || r.name === 'albums' || r.name === 'album') return null
+  if (r.name === 'recent' || r.name === 'settings' || r.name === 'albums' || r.name === 'album' || r.name === 'local-library') return null
   return 'vk'
 }
 
 /** Where a page sits on the rail: «Моё» (albums, recent), a service, or nowhere (settings). */
 export function routeSection(r: Route): 'mine' | ServiceId | null {
-  if (r.name === 'albums' || r.name === 'album' || r.name === 'recent') return 'mine'
+  if (r.name === 'albums' || r.name === 'album' || r.name === 'recent' || r.name === 'local-library') return 'mine'
   return routeService(r)
 }
 
 /** Where a tap on a track's artist goes: their Spotify/SoundCloud/YouTube profile, or the VK artist page. */
 export function artistRoute(t: Track, a: { id?: string; name: string } | undefined = t.artists[0]): Route {
+  if (serviceOf(t) === 'local') {
+    return { name: 'local-library' }
+  }
   if (serviceOf(t) === 'youtube') {
     const cid = a?.id ?? t.channelId
     if (cid) return { name: 'yt-channel', id: cid, title: a?.name ?? t.artist }

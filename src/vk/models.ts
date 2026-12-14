@@ -5,7 +5,8 @@ export interface Cover {
 }
 
 /** Where a track or a playlist comes from. */
-export type ServiceId = 'vk' | 'sc' | 'spotify' | 'youtube'
+export type OnlineServiceId = 'vk' | 'sc' | 'spotify' | 'youtube'
+export type ServiceId = OnlineServiceId | 'local'
 export type AudioServiceId = ServiceId
 
 /** Older saved queues and history have no `service`: they are VK's. */
@@ -49,6 +50,14 @@ export interface Track {
   /** In the viewer's "Моя музыка" (VK `like` flag). */
   liked: boolean
   releaseId?: string
+  /** Local library metadata (when `service === 'local'`). */
+  localPath?: string
+  albumArtist?: string
+  genre?: string
+  year?: number
+  trackNumber?: number
+  bitrate?: number
+  codec?: string
 }
 
 export interface Playlist {
@@ -144,7 +153,7 @@ export interface LyricsLine {
   words?: LyricsWord[]
 }
 
-export type LyricsSource = 'vk' | 'spotify' | 'youtube' | 'lrclib' | 'netease' | 'kugou' | 'qq' | 'genius' | 'ovh' | 'ai'
+export type LyricsSource = 'vk' | 'spotify' | 'youtube' | 'lrclib' | 'netease' | 'kugou' | 'qq' | 'genius' | 'ovh' | 'ai' | 'local'
 
 export interface Lyrics {
   synced: boolean

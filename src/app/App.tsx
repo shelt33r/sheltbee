@@ -39,6 +39,7 @@ const Explore = lazyNamed(() => import('../pages/Explore'), 'Explore')
 const FriendPage = lazyNamed(() => import('../pages/Friends'), 'FriendPage')
 const Friends = lazyNamed(() => import('../pages/Friends'), 'Friends')
 const Library = lazyNamed(() => import('../pages/Library'), 'Library')
+const LocalLibrary = lazyNamed(() => import('../pages/LocalLibrary'), 'LocalLibrary')
 const PlaylistPage = lazyNamed(() => import('../pages/PlaylistPage'), 'PlaylistPage')
 const Playlists = lazyNamed(() => import('../pages/Playlists'), 'Playlists')
 const Recent = lazyNamed(() => import('../pages/Recent'), 'Recent')
@@ -126,6 +127,8 @@ function Page({ route }: { route: Route }) {
       return <AlbumsPage />
     case 'album':
       return <AlbumPage id={route.id} />
+    case 'local-library':
+      return <LocalLibrary />
   }
 }
 

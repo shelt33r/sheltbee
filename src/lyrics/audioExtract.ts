@@ -62,8 +62,8 @@ export async function extractTrackPcm16k(track: Track, onStatus?: (text: string)
     throw new Error('Локальный анализ аудио недоступен для DRM-трека.')
   }
 
-  // Fallback for direct non-HLS VK audio links if stream hasn't been opened in Waveform Capture yet
-  if (!cap && (!track.service || track.service === 'vk') && track.url && !track.url.includes('.m3u8')) {
+  // Fallback for direct non-HLS VK or local audio links if stream hasn't been opened in Waveform Capture yet
+  if (!cap && (!track.service || track.service === 'vk' || track.service === 'local') && track.url && !track.url.includes('.m3u8')) {
     onStatus?.('Загружаем аудиофайл для анализа…')
     const raw = await readWhole(track.url)
     onStatus?.('Подготовка звука (16 кГц)…')

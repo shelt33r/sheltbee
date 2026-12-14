@@ -7,11 +7,11 @@ import { loadJSON, saveJSON } from '../lib/persist'
 import { invoke, isTauri, listen } from '../lib/tauri'
 import { useScSession } from '../sc/session'
 import { useSpotifySession } from '../spotify/session'
-import type { ServiceId } from '../vk/models'
+import type { OnlineServiceId, ServiceId } from '../vk/models'
 import { useYtSession } from '../youtube/session'
 
 export interface PlatformPairOutcome {
-  platform: ServiceId
+  platform: OnlineServiceId
   status: 'connected' | 'not-signed-in' | 'error'
   accountName?: string | null
   error?: string | null
@@ -21,7 +21,7 @@ interface PairBatchPayload {
   results: PlatformPairOutcome[]
 }
 
-const ALL_PLATFORMS: readonly ServiceId[] = ['youtube', 'vk', 'spotify', 'sc']
+const ALL_PLATFORMS: readonly OnlineServiceId[] = ['youtube', 'vk', 'spotify', 'sc']
 const PROMPT_STORAGE_KEY = 'alcyrel-bridge-prompt-v2'
 export const CHROME_WEB_STORE_ID = 'jlpjgmlhbphfaicpehpkeonpemkkdjih'
 export const CHROME_WEB_STORE_URL = `https://chromewebstore.google.com/detail/${CHROME_WEB_STORE_ID}`
@@ -40,7 +40,7 @@ export function shouldAutoShowBridgePrompt(opts: {
   return !opts.dontShowAgain && !opts.extensionConnected && !opts.ytSignedIn && !opts.isDemo
 }
 
-export function isPlatformSignedIn(id: ServiceId): boolean {
+export function isPlatformSignedIn(id: OnlineServiceId): boolean {
   if (id === 'youtube') return useYtSession.getState().phase === 'signed-in'
   if (id === 'vk') return useSession.getState().phase === 'ready'
   if (id === 'spotify') {
@@ -50,11 +50,11 @@ export function isPlatformSignedIn(id: ServiceId): boolean {
   return useScSession.getState().phase === 'signed-in'
 }
 
-export function connectedPlatformsInAlcyrel(): ServiceId[] {
+export function connectedPlatformsInAlcyrel(): OnlineServiceId[] {
   return ALL_PLATFORMS.filter(isPlatformSignedIn)
 }
 
-export function defaultSelectedPlatforms(focusService?: ServiceId): Record<ServiceId, boolean> {
+export function defaultSelectedPlatforms(focusService?: ServiceId): Record<OnlineServiceId, boolean> {
   return {
     youtube: focusService === 'youtube' || !isPlatformSignedIn('youtube'),
     vk: focusService === 'vk' || !isPlatformSignedIn('vk'),
@@ -64,7 +64,7 @@ export function defaultSelectedPlatforms(focusService?: ServiceId): Record<Servi
 }
 
 /** Platforms requested when signing into YouTube: `youtube` + only currently signed-out platforms in Alcyrel. */
-export function platformsForYouTubeSignIn(): ServiceId[] {
+export function platformsForYouTubeSignIn(): OnlineServiceId[] {
   const extras = (['vk', 'spotify', 'sc'] as const).filter((id) => !isPlatformSignedIn(id))
   return ['youtube', ...extras]
 }
@@ -74,25 +74,25 @@ export interface ExtensionBridgeStore {
   modalOpen: boolean
   dontShowAgain: boolean
   extensionConnected: boolean
-  selected: Record<ServiceId, boolean>
-  userToggled: Partial<Record<ServiceId, boolean>>
+  selected: Record<OnlineServiceId, boolean>
+  userToggled: Partial<Record<OnlineServiceId, boolean>>
   pairing: boolean
-  outcomes: Partial<Record<ServiceId, PlatformPairOutcome>>
+  outcomes: Partial<Record<OnlineServiceId, PlatformPairOutcome>>
   error: string | null
 
   openModal(focusService?: ServiceId): void
   closeModal(markDontShowAgain?: boolean): void
   setDontShowAgain(next: boolean): void
-  togglePlatform(id: ServiceId): void
+  togglePlatform(id: OnlineServiceId): void
   openWebStore(): Promise<void>
-  startPairing(platformsOverride?: ServiceId[]): Promise<void>
+  startPairing(platformsOverride?: OnlineServiceId[]): Promise<void>
   signInYouTube(): Promise<void>
   syncFromBrowser(): Promise<void>
   cancelPairing(): Promise<void>
-  openPlatformSite(id: ServiceId): Promise<void>
+  openPlatformSite(id: OnlineServiceId): Promise<void>
 }
 
-const SITE_URLS: Record<ServiceId, string> = {
+const SITE_URLS: Record<OnlineServiceId, string> = {
   youtube: 'https://www.youtube.com/',
   vk: 'https://vk.ru/',
   spotify: 'https://open.spotify.com/',
@@ -131,8 +131,8 @@ function isVkQueryKey(queryKey: readonly unknown[]): boolean {
 }
 
 export function applyPairBatchResults(results: PlatformPairOutcome[]): void {
-  const map: Partial<Record<ServiceId, PlatformPairOutcome>> = {}
-  const connected: ServiceId[] = []
+  const map: Partial<Record<OnlineServiceId, PlatformPairOutcome>> = {}
+  const connected: OnlineServiceId[] = []
   for (const item of results) {
     map[item.platform] = item
     if (item.status === 'connected') connected.push(item.platform)

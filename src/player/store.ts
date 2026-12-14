@@ -1,3 +1,4 @@
+import { convertFileSrc } from '@tauri-apps/api/core'
 import { create } from 'zustand'
 import { toast } from '../app/toast'
 import { journal } from '../lib/journal'
@@ -245,7 +246,7 @@ let selectionToken = 0
 let extendInFlight: { session: number; promise: Promise<void> } | null = null
 let pendingAdvance: { session: number; manual: boolean; autoplay: boolean } | null = null
 let currentFullyLoaded = false
-const STREAM_TIMEOUT_MS = { vk: 20_000, sc: 15_000, youtube: 20_000 }
+const STREAM_TIMEOUT_MS = { vk: 20_000, sc: 15_000, youtube: 20_000, local: 15_000 }
 let streamWatch: ReturnType<typeof setTimeout> | undefined
 function stopStreamWatch() {
   clearTimeout(streamWatch)
@@ -370,7 +371,9 @@ export const usePlayer = create<PlayerState>((set, get) => {
             ? SC_UNREACHABLE
             : service === 'youtube'
               ? 'Поток YouTube не отвечает. Проверьте подключение к интернету.'
-              : 'Поток VK не отвечает. Проверьте подключение к интернету.',
+              : service === 'local'
+                ? 'Локальный файл не отвечает или повреждён.'
+                : 'Поток VK не отвечает. Проверьте подключение к интернету.',
         )
       }
     }, STREAM_TIMEOUT_MS[service])
@@ -415,7 +418,11 @@ export const usePlayer = create<PlayerState>((set, get) => {
       engine.stop()
     }
     beginWaveform(t.key, t.duration)
-    if (service === 'spotify') {
+    if (service === 'local') {
+      const resolvedUrl = t.localPath && isTauri() ? convertFileSrc(t.localPath) : (t.url ?? '')
+      track = { ...t, url: resolvedUrl, urlFetchedAt: Date.now() }
+      replaceTrack(track)
+    } else if (service === 'spotify') {
       const spId = t.spotifyId || (t.url?.startsWith('spotify:track:') ? t.url.slice('spotify:track:'.length) : '')
       if (spId) track = { ...t, url: `spotify:track:${spId}`, urlFetchedAt: Date.now() }
     } else if (service === 'youtube') {
@@ -519,11 +526,12 @@ export const usePlayer = create<PlayerState>((set, get) => {
     if (
       isTauri() &&
       service !== 'spotify' &&
+      service !== 'local' &&
       !scSource?.drm &&
       playUrl &&
       !playUrl.toLowerCase().includes('.m3u8') &&
       !playUrl.startsWith('blob:') &&
-      !/^http:\/\/ytstream\.localhost\/|^ytstream:\/\//i.test(playUrl)
+      !/^(?:https?:\/\/(?:ytstream|asset)\.localhost\/|(?:ytstream|asset):\/\/)/i.test(playUrl)
     ) {
       const candidate = playUrl
       const registered = await invoke<string>('audio_stream_register', { url: candidate }).catch((err: unknown) => {
@@ -579,7 +587,9 @@ export const usePlayer = create<PlayerState>((set, get) => {
           ? 'SoundCloud не отдаёт звук — проверьте подключение к интернету'
           : serviceOf(t) === 'youtube'
             ? 'YouTube не отдаёт поток видео — проверьте подключение к интернету'
-            : 'VK не отдаёт треки. Проверьте интернет и подписку',
+            : serviceOf(t) === 'local'
+              ? 'Локальные файлы недоступны — проверьте расположение папки'
+              : 'VK не отдаёт треки. Проверьте интернет и подписку',
         'error',
       )
       return

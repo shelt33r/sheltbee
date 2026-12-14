@@ -6,8 +6,10 @@ mod feedback;
 mod http;
 mod island;
 mod journal;
+mod local_library;
 mod lyrics;
 mod oauth_loopback;
+mod portable;
 mod session_cookies;
 mod whisper;
 #[cfg(windows)]
@@ -490,6 +492,14 @@ pub fn run() {
             window_fullscreen,
             window_is_fullscreen,
             app_quit,
+            portable::portable_read_json,
+            portable::portable_write_json,
+            local_library::local_default_music_dir,
+            local_library::local_get_config,
+            local_library::local_save_config,
+            local_library::local_load_library,
+            local_library::scan_local_folders,
+            local_library::get_local_track_lyrics,
         ])
         .on_window_event(|window, event| match event {
             WindowEvent::CloseRequested { api, .. } => match window.label() {
@@ -535,7 +545,9 @@ pub fn run() {
                 journal::write("app", &format!("protocol register failed: {e}"));
             }
             if let Some(w) = app.get_window("main") {
+                let _ = w.unminimize();
                 w.show()?;
+                let _ = w.set_focus();
             }
             let _ = vk_oauth::restore(app.handle());
             session::create_window(app.handle())?;
@@ -561,6 +573,7 @@ pub fn run() {
             #[cfg(windows)]
             media::init(app.handle());
             spotify::prewarm_if_active(app.handle().clone());
+            tray::show_main(app.handle());
             Ok(())
         })
         .build(tauri::generate_context!())

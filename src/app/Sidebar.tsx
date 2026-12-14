@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { Bell, Bug, Clock3, Compass, Disc3, Film, Heart, History, Home, LibraryBig, ListMusic, Plus, Rss, Search, Settings, ThumbsUp, UserRound, Users } from 'lucide-react'
+import { Bell, Bug, Clock3, Compass, Disc3, Film, HardDrive, Heart, History, Home, LibraryBig, ListMusic, Plus, Rss, Search, Settings, ThumbsUp, UserRound, Users } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Artwork } from '../components/Artwork'
 import { IconButton } from '../components/controls'
@@ -236,6 +236,7 @@ function MineNav() {
   return (
     <>
       <div className={s.group}>
+        <NavItem route={{ name: 'local-library' }} icon={<HardDrive {...ic} />} label="Медиатека" />
         <NavItem route={{ name: 'recent' }} icon={<Clock3 {...ic} />} label="Недавние" />
         <NavItem route={{ name: 'albums' }} icon={<Disc3 {...ic} />} label="Альбомы" />
       </div>
@@ -329,14 +330,22 @@ export function Sidebar() {
       <div className={s.scroll}>
         {mine ? (
           <MineNav />
-        ) : service === 'youtube' ? (
-          <YtNav />
-        ) : service === 'spotify' ? (
-          <SpotifyNav />
-        ) : service === 'sc' ? (
-          <ScNav />
         ) : (
-          <VkNav />
+          <>
+            {service === 'youtube' ? (
+              <YtNav />
+            ) : service === 'spotify' ? (
+              <SpotifyNav />
+            ) : service === 'sc' ? (
+              <ScNav />
+            ) : (
+              <VkNav />
+            )}
+            <div className={s.group}>
+              <div className={s.groupHead}>Локально</div>
+              <NavItem route={{ name: 'local-library' }} icon={<HardDrive {...ic} />} label="Медиатека" />
+            </div>
+          </>
         )}
       </div>
       <UpdateCard />

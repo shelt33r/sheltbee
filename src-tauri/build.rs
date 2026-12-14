@@ -69,6 +69,14 @@ const COMMANDS: &[&str] = &[
     "window_fullscreen",
     "window_is_fullscreen",
     "app_quit",
+    "portable_read_json",
+    "portable_write_json",
+    "local_default_music_dir",
+    "local_get_config",
+    "local_save_config",
+    "local_load_library",
+    "scan_local_folders",
+    "get_local_track_lyrics",
 ];
 
 fn main() {

@@ -51,6 +51,9 @@ export async function readWhole(url: string, rawUrl?: string): Promise<ArrayBuff
   }
   const preloaded = await takePreloadedBlobBytes(fetchUrl)
   if (preloaded && preloaded.byteLength > 0) return preloaded
+  if (/^(?:https?:\/\/asset\.localhost\/|asset:\/\/)/i.test(fetchUrl)) {
+    return (await fetch(fetchUrl)).arrayBuffer()
+  }
   if (isTauri()) return invoke<ArrayBuffer>('proxy_fetch', { url: fetchUrl })
   return (await fetch(fetchUrl)).arrayBuffer()
 }

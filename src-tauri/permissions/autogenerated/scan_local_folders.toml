@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-scan-local-folders"
+description = "Enables the scan_local_folders command without any pre-configured scope."
+commands.allow = ["scan_local_folders"]
+
+[[permission]]
+identifier = "deny-scan-local-folders"
+description = "Denies the scan_local_folders command without any pre-configured scope."
+commands.deny = ["scan_local_folders"]

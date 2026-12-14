@@ -25,6 +25,7 @@ const SERVICE_MESH: Record<ServiceId, [string, string, string, string]> = {
   sc: ['#ff5500', '#f59e0b', '#e11d48', '#331006'],
   spotify: ['#1ed760', '#06b6d4', '#84cc16', '#062c1d'],
   youtube: ['#ff0033', '#ec4899', '#6366f1', '#2b0610'],
+  local: ['#a855f7', '#5e5ce6', '#ec4899', '#1e1038'],
 }
 
 export interface WallpaperLook {

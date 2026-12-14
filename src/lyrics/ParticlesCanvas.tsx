@@ -104,42 +104,7 @@ interface WordSpark {
   spin: number
 }
 
-const FX_RGB: Record<WordFx, readonly [number, number, number]> = {
-  impact: [253, 224, 71],
-  ballistic: [251, 146, 60],
-  tremor: [251, 113, 133],
-  fracture: [244, 63, 94],
-  glitch: [56, 189, 248],
-  lightning: [125, 211, 252],
-  gleam: [253, 230, 138],
-  ember: [251, 146, 60],
-  frost: [186, 230, 253],
-  ripple: [147, 197, 253],
-  teardrop: [125, 211, 252],
-  haze: [203, 213, 225],
-  phantom: [196, 181, 253],
-  velocity: [165, 180, 252],
-  heartbeat: [253, 164, 175],
-  intox: [192, 132, 252],
-  stutter: [216, 180, 254],
-  sustain: [244, 114, 182],
-  cadence: [196, 181, 253],
-  adlib: [203, 213, 225],
-}
-
 const STAR_FX = new Set<WordFx>(['gleam', 'frost', 'impact', 'lightning'])
-
-function blendWithAccent(
-  base: readonly [number, number, number],
-  accent: readonly [number, number, number],
-  mix = 0.45,
-): [number, number, number] {
-  return [
-    Math.round(base[0] * (1 - mix) + accent[0] * mix),
-    Math.round(base[1] * (1 - mix) + accent[1] * mix),
-    Math.round(base[2] * (1 - mix) + accent[2] * mix),
-  ]
-}
 
 function readAccentRgb(el: HTMLElement): [number, number, number] {
   const inline = document.documentElement.style.getPropertyValue('--accent').trim()
@@ -192,13 +157,12 @@ function getSparkGlowSprite(
 function spawnWordSparks(
   out: WordSpark[],
   burst: WordBurst,
-  accent: readonly [number, number, number],
+  _accent: readonly [number, number, number],
 ): void {
   if (out.length >= 64) out.splice(0, out.length - 48)
   const count = burst.fx === 'haze' ? 3 : burst.variant === 3 ? 6 : 5
-  const baseRgb = FX_RGB[burst.fx] ?? [240, 232, 248]
-  const primary = blendWithAccent(baseRgb, accent, 0.24)
-  const pearl = blendWithAccent([244, 238, 232], baseRgb, 0.45)
+  const primary: [number, number, number] = [255, 255, 255]
+  const pearl: [number, number, number] = [240, 242, 248]
   const isDrop = burst.fx === 'ripple' || burst.fx === 'teardrop'
   const isStreak = burst.fx === 'velocity' || burst.fx === 'fracture' || burst.fx === 'ballistic'
   const isStar = STAR_FX.has(burst.fx)

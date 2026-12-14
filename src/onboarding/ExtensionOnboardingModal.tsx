@@ -7,12 +7,12 @@ import { IconButton, Spinner } from '../components/controls'
 import { ServiceLogo } from '../components/ServiceLogo'
 import { useScSession } from '../sc/session'
 import { useSpotifySession } from '../spotify/session'
-import type { ServiceId } from '../vk/models'
+import type { OnlineServiceId } from '../vk/models'
 import { useYtSession } from '../youtube/session'
 import s from './ExtensionOnboardingModal.module.css'
 import { useExtensionBridge } from './store'
 
-const PLATFORM_LIST: { id: ServiceId; name: string }[] = [
+const PLATFORM_LIST: { id: OnlineServiceId; name: string }[] = [
   { id: 'youtube', name: 'YouTube' },
   { id: 'vk', name: 'VK Музыка' },
   { id: 'spotify', name: 'Spotify' },
@@ -60,7 +60,7 @@ export function ExtensionOnboardingModal() {
     return () => window.removeEventListener('keydown', onKey)
   }, [open, closeModal])
 
-  const liveAccount = (id: ServiceId): { connected: boolean; name?: string; avatar?: string | null } => {
+  const liveAccount = (id: OnlineServiceId): { connected: boolean; name?: string; avatar?: string | null } => {
     if (id === 'youtube') return { connected: ytSignedIn, name: ytUser?.name, avatar: ytUser?.avatar }
     if (id === 'vk') return { connected: vkSignedIn, name: vkUser?.name || undefined, avatar: vkUser?.photo }
     if (id === 'spotify') return { connected: spSignedIn, name: spUser?.name || undefined, avatar: spUser?.avatar }

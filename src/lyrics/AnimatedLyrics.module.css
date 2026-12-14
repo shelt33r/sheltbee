@@ -2,14 +2,14 @@
   --beat: 0;
   --energy: 0;
   --vocal: 0;
-  --ly-c1: var(--accent, #a855f7);
-  --ly-c2: #818cf8;
-  --ly-c3: #f472b6;
-  /* Adaptive silk-tinted editorial neutrals — warm/atmospheric harmony with the cover, never harsh #ffffff */
-  --ly-ink-a: color-mix(in oklab, #f2ede6 72%, var(--ly-c1) 28%);
-  --ly-ink-b: color-mix(in oklab, #eae6f4 70%, var(--ly-c2) 30%);
-  --ly-unsung: color-mix(in oklab, rgba(168, 162, 188, 0.44) 66%, var(--ly-c2) 34%);
-  --ly-muted: color-mix(in oklab, #bdb6ce 66%, var(--ly-c1) 34%);
+  --ly-c1: rgba(255, 255, 255, 0.9);
+  --ly-c2: rgba(255, 255, 255, 0.72);
+  --ly-c3: rgba(255, 255, 255, 0.6);
+  /* Clean Apple Music typography: pure #ffffff active/sung, soft translucent white unsung */
+  --ly-ink-a: #ffffff;
+  --ly-ink-b: #ffffff;
+  --ly-unsung: rgba(255, 255, 255, 0.38);
+  --ly-muted: rgba(255, 255, 255, 0.38);
   position: relative;
   display: flex;
   flex-direction: column;
@@ -125,8 +125,8 @@
   transform: translate3d(0, var(--spot-y), 0);
   background: radial-gradient(
     ellipse 96% 84% at 10% 50%,
-    color-mix(in oklab, var(--ly-c1) 22%, rgba(255, 255, 255, 0.03)) 0%,
-    color-mix(in oklab, var(--ly-c2) 11%, transparent) 54%,
+    rgba(255, 255, 255, 0.08) 0%,
+    rgba(255, 255, 255, 0.03) 54%,
     transparent 96%
   );
   transition:
@@ -147,11 +147,11 @@
   background: linear-gradient(
     180deg,
     transparent 0%,
-    color-mix(in oklab, var(--ly-c1) 82%, #f4ede8) 35%,
-    color-mix(in oklab, var(--ly-c2) 82%, #eeeaf6) 68%,
+    rgba(255, 255, 255, 0.65) 35%,
+    rgba(255, 255, 255, 0.52) 68%,
     transparent 100%
   );
-  box-shadow: 0 0 10px color-mix(in oklab, var(--ly-c1) 65%, transparent);
+  box-shadow: 0 0 10px rgba(255, 255, 255, 0.45);
 }
 
 .spotlight[data-visible='true'] {
@@ -187,8 +187,8 @@
   gap: 9px;
   padding: 8px 14px;
   border-radius: 999px;
-  background: color-mix(in oklab, var(--ly-c1) 16%, rgba(255, 255, 255, 0.05));
-  box-shadow: inset 0 0 0 0.5px color-mix(in oklab, var(--ly-c2) 32%, rgba(255, 255, 255, 0.1));
+  background: rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.14);
 }
 
 .interludeDot {
@@ -200,24 +200,24 @@
 }
 
 .interludeDot[data-dot='0'] {
-  background: color-mix(in oklab, var(--ly-c1) 72%, #f4ede8);
+  background: #ffffff;
   opacity: calc(0.24 + var(--dot0) * 0.76);
   transform: translateY(calc(var(--beat, 0) * -2.2px)) scale(calc(0.76 + var(--dot0) * 0.34 + var(--beat, 0) * 0.14));
-  filter: drop-shadow(0 0 calc(var(--dot0) * 10px) var(--ly-c1));
+  filter: drop-shadow(0 0 calc(var(--dot0) * 10px) rgba(255, 255, 255, 0.55));
 }
 
 .interludeDot[data-dot='1'] {
-  background: color-mix(in oklab, var(--ly-c2) 74%, #eeeaf6);
+  background: #ffffff;
   opacity: calc(0.24 + var(--dot1) * 0.76);
   transform: translateY(calc(var(--beat, 0) * -2.6px)) scale(calc(0.76 + var(--dot1) * 0.34 + var(--beat, 0) * 0.16));
-  filter: drop-shadow(0 0 calc(var(--dot1) * 10px) var(--ly-c2));
+  filter: drop-shadow(0 0 calc(var(--dot1) * 10px) rgba(255, 255, 255, 0.55));
 }
 
 .interludeDot[data-dot='2'] {
-  background: color-mix(in oklab, var(--ly-c3) 74%, #f4ecf2);
+  background: #ffffff;
   opacity: calc(0.24 + var(--dot2) * 0.76);
   transform: translateY(calc(var(--beat, 0) * -2.2px)) scale(calc(0.76 + var(--dot2) * 0.34 + var(--beat, 0) * 0.14));
-  filter: drop-shadow(0 0 calc(var(--dot2) * 10px) var(--ly-c3));
+  filter: drop-shadow(0 0 calc(var(--dot2) * 10px) rgba(255, 255, 255, 0.55));
 }
 
 /* ══ UNIFIED TYPOGRAPHY & OPTICAL DEPTH OF FIELD ══════════════════════════ */
@@ -292,11 +292,11 @@
 
 .wrap[data-synced='true'] .line[data-active='true'] {
   opacity: 1;
-  color: var(--ly-ink-a);
+  color: #ffffff;
   filter: blur(0)
     drop-shadow(
       0 0 calc(9px + var(--vocal, 0) * 12px + var(--beat, 0) * 18px)
-        color-mix(in oklab, var(--ly-c1) 48%, rgba(20, 16, 28, 0.22))
+        rgba(255, 255, 255, 0.38)
     );
   transform: translateZ(0) scale(1.022);
   transition:
@@ -354,49 +354,14 @@
   transform: translate3d(8px, 0, 0) scale(0.96);
 }
 
-/* ══ EXPRESSIVE CINEMA PALETTE (HARMONIZED WITH COVER TRIAD, ZERO BLEACHED WHITE) ══ */
+/* ══ CLEAN APPLE MUSIC WHITE TYPOGRAPHY (NO RAINBOW WORD HUES) ════════════ */
 .wordUnit {
-  --fx-a: var(--ly-ink-a);
-  --fx-b: var(--ly-c1);
+  --fx-a: #ffffff;
+  --fx-b: rgba(255, 255, 255, 0.88);
   display: inline-block;
   position: relative;
   vertical-align: baseline;
   isolation: isolate;
-}
-
-.wordUnit[data-fx='impact']    { --fx-a: #fde047; --fx-b: color-mix(in oklab, #f97316 74%, var(--ly-c1)); }
-.wordUnit[data-fx='ballistic'] { --fx-a: #fed7aa; --fx-b: color-mix(in oklab, #ef4444 76%, #f97316); }
-.wordUnit[data-fx='tremor']    { --fx-a: #fda4af; --fx-b: color-mix(in oklab, #ef4444 78%, var(--ly-c1)); }
-.wordUnit[data-fx='fracture']  { --fx-a: #fecdd3; --fx-b: color-mix(in oklab, #f43f5e 80%, var(--ly-c1)); }
-.wordUnit[data-fx='glitch']    { --fx-a: #22d3ee; --fx-b: color-mix(in oklab, #e879f9 78%, var(--ly-c2)); }
-.wordUnit[data-fx='lightning'] { --fx-a: #7dd3fc; --fx-b: color-mix(in oklab, #c084fc 76%, #38bdf8); }
-.wordUnit[data-fx='gleam']     { --fx-a: #fde68a; --fx-b: color-mix(in oklab, #f59e0b 75%, var(--ly-c3)); }
-.wordUnit[data-fx='ember']     { --fx-a: #fdba74; --fx-b: #f97316; }
-.wordUnit[data-fx='frost']     { --fx-a: #bae6fd; --fx-b: #38bdf8; }
-.wordUnit[data-fx='ripple']    { --fx-a: #93c5fd; --fx-b: #3b82f6; }
-.wordUnit[data-fx='teardrop']  { --fx-a: #bae6fd; --fx-b: color-mix(in oklab, #38bdf8 76%, var(--ly-c2)); }
-.wordUnit[data-fx='haze']      { --fx-a: color-mix(in oklab, #cbd5e1 72%, var(--ly-c2)); --fx-b: color-mix(in oklab, #94a3b8 72%, var(--ly-c1)); }
-.wordUnit[data-fx='phantom']   { --fx-a: color-mix(in oklab, #d8b4fe 72%, var(--ly-c2)); --fx-b: color-mix(in oklab, #818cf8 74%, var(--ly-c1)); }
-.wordUnit[data-fx='velocity']  { --fx-a: #a5b4fc; --fx-b: color-mix(in oklab, #38bdf8 68%, var(--ly-c2)); }
-.wordUnit[data-fx='heartbeat'] { --fx-a: #fda4af; --fx-b: color-mix(in oklab, #fb7185 78%, var(--ly-c1)); }
-.wordUnit[data-fx='intox']     { --fx-a: #bef264; --fx-b: #c084fc; }
-.wordUnit[data-fx='stutter']   { --fx-a: color-mix(in oklab, var(--ly-c2) 66%, #f3e8ff); --fx-b: color-mix(in oklab, var(--ly-c1) 84%, #ffe4e6); }
-.wordUnit[data-fx='sustain']   { --fx-a: color-mix(in oklab, var(--ly-c3) 68%, #f5efe6); --fx-b: color-mix(in oklab, var(--ly-c1) 82%, #fce7f3); }
-.wordUnit[data-fx='cadence']   { --fx-a: color-mix(in oklab, var(--ly-c1) 66%, #f5edf0); --fx-b: color-mix(in oklab, var(--ly-c2) 82%, #e9d5ff); }
-.wordUnit[data-fx='adlib']     { --fx-a: color-mix(in oklab, var(--ly-c2) 52%, #cbd5e1); --fx-b: color-mix(in oklab, var(--ly-c1) 58%, #94a3b8); }
-
-/* Rotating cover-triad shifts (data-var="1..3") for prosodic effects so rhymes & holds cycle through all 3 cover hues */
-.wordUnit:is([data-fx='cadence'], [data-fx='sustain'], [data-fx='stutter'], [data-fx='adlib'])[data-var='1'] {
-  --fx-a: color-mix(in oklab, var(--ly-c2) 68%, #f3eef8);
-  --fx-b: color-mix(in oklab, var(--ly-c3) 82%, #fce7f3);
-}
-.wordUnit:is([data-fx='cadence'], [data-fx='sustain'], [data-fx='stutter'], [data-fx='adlib'])[data-var='2'] {
-  --fx-a: color-mix(in oklab, var(--ly-c3) 68%, #f5efe8);
-  --fx-b: color-mix(in oklab, var(--ly-c1) 84%, #ffe4e6);
-}
-.wordUnit:is([data-fx='cadence'], [data-fx='sustain'], [data-fx='stutter'], [data-fx='adlib'])[data-var='3'] {
-  --fx-a: color-mix(in oklab, var(--ly-c2) 64%, #eef2ff);
-  --fx-b: color-mix(in oklab, var(--ly-c1) 82%, #ede9fe);
 }
 
 .word {
@@ -446,7 +411,7 @@
     scale(calc(1.036 + var(--vocal, 0) * 0.032 + var(--beat, 0) * 0.038));
   filter: drop-shadow(
     0 0 calc(8px + var(--vocal, 0) * 12px + var(--beat, 0) * 10px)
-      color-mix(in oklab, var(--ly-c1) 58%, rgba(242, 236, 230, 0.45))
+      rgba(255, 255, 255, 0.52)
   );
   will-change: transform, filter;
 }
@@ -463,12 +428,12 @@
 
 /* 1. IMPACT: Heavy sub-bass slam + live beat pumping + expanding luminous shockwave ring */
 .wrap[data-effects='true'][data-synced='true'] .line[data-active='true'] .word[data-word-lit='true'][data-fx='impact'] {
-  background-image: linear-gradient(180deg, #fde68a 0%, #fbbf24 52%, var(--fx-b) 100%);
+  background-image: linear-gradient(180deg, #ffffff 0%, rgba(255, 255, 255, 0.94) 100%);
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
   transform: translateY(calc(-1.8px - var(--beat, 0) * 4.2px)) scale(calc(1.045 + var(--beat, 0) * 0.085));
-  filter: drop-shadow(0 0 calc(10px + var(--beat, 0) * 22px) color-mix(in oklab, var(--fx-b) 82%, #fde68a));
+  filter: drop-shadow(0 0 calc(10px + var(--beat, 0) * 22px) rgba(255, 255, 255, 0.58));
   animation: fxImpactSlam 420ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 .wrap[data-effects='true'] .line[data-active='true'] .wordUnit[data-lit='true'][data-fx='impact']::after {
@@ -476,20 +441,20 @@
   position: absolute;
   inset: -4px -10px;
   border-radius: 999px;
-  border: 1.5px solid color-mix(in oklab, var(--fx-b) 78%, #fde68a);
-  box-shadow: 0 0 14px var(--fx-b);
+  border: 1.5px solid rgba(255, 255, 255, 0.65);
+  box-shadow: 0 0 14px rgba(255, 255, 255, 0.48);
   pointer-events: none;
   z-index: 0;
   animation: fxShockRing 620ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-/* 2. TREMOR: High-voltage crimson tension + continuous beat-triggered micro-shake */
+/* 2. TREMOR: High-voltage tension + continuous beat-triggered micro-shake */
 .wrap[data-effects='true'][data-synced='true'] .line[data-active='true'] .word[data-word-lit='true'][data-fx='tremor'] {
-  background-image: linear-gradient(180deg, #fda4af 0%, #fb7185 48%, var(--fx-b) 100%);
+  background-image: linear-gradient(180deg, #ffffff 0%, rgba(255, 255, 255, 0.94) 100%);
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
-  filter: drop-shadow(0 0 calc(10px + var(--beat, 0) * 20px) var(--fx-b));
+  filter: drop-shadow(0 0 calc(10px + var(--beat, 0) * 20px) rgba(255, 255, 255, 0.52));
   animation: fxTremorBurst 380ms cubic-bezier(0.22, 1, 0.36, 1), fxTremorLive 1.1s ease-in-out 380ms infinite;
 }
 .wrap[data-effects='true'] .line[data-active='true'] .wordUnit[data-lit='true'][data-fx='tremor']::before {
@@ -497,7 +462,7 @@
   position: absolute;
   inset: -4px -9px;
   border-radius: 10px;
-  background: radial-gradient(ellipse at center, color-mix(in oklab, var(--fx-b) 48%, transparent), transparent 72%);
+  background: radial-gradient(ellipse at center, rgba(255, 255, 255, 0.24), transparent 72%);
   filter: blur(7px);
   pointer-events: none;
   z-index: 0;
@@ -506,12 +471,12 @@
 
 /* 3. FRACTURE: Diagonal razor-cut split + glowing slash beam across the word */
 .wrap[data-effects='true'][data-synced='true'] .line[data-active='true'] .word[data-word-lit='true'][data-fx='fracture'] {
-  background-image: linear-gradient(135deg, #fecdd3 0%, #fb7185 50%, var(--fx-b) 100%);
+  background-image: linear-gradient(135deg, #ffffff 0%, rgba(255, 255, 255, 0.94) 100%);
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
   transform: skewX(-5deg) scale(calc(1.02 + var(--beat, 0) * 0.04));
-  filter: drop-shadow(0 0 calc(10px + var(--beat, 0) * 16px) var(--fx-b));
+  filter: drop-shadow(0 0 calc(10px + var(--beat, 0) * 16px) rgba(255, 255, 255, 0.5));
   animation: fxFractureSnap 420ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 .wrap[data-effects='true'] .line[data-active='true'] .wordUnit[data-lit='true'][data-fx='fracture']::before {
@@ -522,7 +487,7 @@
   pointer-events: none;
   white-space: nowrap;
   z-index: 2;
-  color: var(--fx-b);
+  color: rgba(255, 255, 255, 0.85);
   -webkit-text-fill-color: currentColor;
   clip-path: polygon(0 0, 100% 0, 100% 42%, 0 60%);
   animation: fxFractureTop 560ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
@@ -535,22 +500,22 @@
   top: 49%;
   height: 2px;
   border-radius: 999px;
-  background: linear-gradient(90deg, transparent, #fda4af 35%, var(--fx-b) 70%, transparent);
-  box-shadow: 0 0 12px var(--fx-b);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.75) 35%, #ffffff 70%, transparent);
+  box-shadow: 0 0 12px rgba(255, 255, 255, 0.55);
   pointer-events: none;
   z-index: 3;
   transform: rotate(-11deg);
   animation: fxSlashBeam 580ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-/* 4. GLITCH: Chromatic cyan/magenta split + stepped scanline jitter */
+/* 4. GLITCH: Crisp white echo split + stepped scanline jitter */
 .wrap[data-effects='true'][data-synced='true'] .line[data-active='true'] .word[data-word-lit='true'][data-fx='glitch'] {
-  background-image: linear-gradient(95deg, #22d3ee 0%, #c4b5fd 48%, #f472b6 100%);
+  background-image: linear-gradient(95deg, #ffffff 0%, rgba(255, 255, 255, 0.94) 100%);
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
-  filter: drop-shadow(calc(-2px - var(--beat, 0) * 1.5px) 0 0 rgba(34, 211, 238, 0.88))
-    drop-shadow(calc(2px + var(--beat, 0) * 1.5px) 0 0 rgba(244, 114, 182, 0.88));
+  filter: drop-shadow(calc(-2px - var(--beat, 0) * 1.5px) 0 0 rgba(255, 255, 255, 0.45))
+    drop-shadow(calc(2px + var(--beat, 0) * 1.5px) 0 0 rgba(255, 255, 255, 0.35));
   animation: fxGlitchLoop 1.5s steps(2, end) infinite;
 }
 .wrap[data-effects='true'] .line[data-active='true'] .wordUnit[data-lit='true'][data-fx='glitch']::before {
@@ -561,7 +526,7 @@
   pointer-events: none;
   white-space: nowrap;
   z-index: 2;
-  color: #22d3ee;
+  color: rgba(255, 255, 255, 0.78);
   -webkit-text-fill-color: currentColor;
   clip-path: inset(10% 0 54% 0);
   animation: fxScanUpper 520ms steps(3, end) forwards;
@@ -574,21 +539,20 @@
   pointer-events: none;
   white-space: nowrap;
   z-index: 2;
-  color: #f472b6;
+  color: rgba(255, 255, 255, 0.65);
   -webkit-text-fill-color: currentColor;
   clip-path: inset(52% 0 10% 0);
   animation: fxScanLower 520ms steps(3, end) forwards;
 }
 
-/* 5. GLEAM: Liquid metallic gold/champagne mirror sheen sweeping continuously */
+/* 5. GLEAM: Pure white satin sheen sweeping continuously */
 .wrap[data-effects='true'][data-synced='true'] .line[data-active='true'] .word[data-word-lit='true'][data-fx='gleam'] {
   background-image: linear-gradient(
     112deg,
-    #f59e0b 0%,
-    #fde68a 28%,
-    var(--fx-b) 50%,
-    #fed7aa 74%,
-    #fbbf24 100%
+    rgba(255, 255, 255, 0.88) 0%,
+    #ffffff 36%,
+    rgba(255, 255, 255, 0.96) 64%,
+    #ffffff 100%
   );
   background-size: 230% 100%;
   -webkit-background-clip: text;
@@ -596,13 +560,13 @@
   -webkit-text-fill-color: transparent;
   transform: translateY(calc(-1.2px - var(--beat, 0) * 2.5px)) scale(calc(1.03 + var(--beat, 0) * 0.05));
   filter: brightness(calc(1.06 + var(--beat, 0) * 0.22))
-    drop-shadow(0 0 calc(10px + var(--beat, 0) * 18px) color-mix(in oklab, var(--fx-b) 80%, #fde68a));
+    drop-shadow(0 0 calc(10px + var(--beat, 0) * 18px) rgba(255, 255, 255, 0.52));
   animation: fxFoilSweep 2s ease-in-out infinite;
 }
 
-/* 6. EMBER: Molten vertical flame gradient + glowing heat convection */
+/* 6. EMBER: Luminous white pulse + soft white convection glow */
 .wrap[data-effects='true'][data-synced='true'] .line[data-active='true'] .word[data-word-lit='true'][data-fx='ember'] {
-  background-image: linear-gradient(0deg, #ef4444 0%, #f97316 45%, #facc15 82%, #fde68a 100%);
+  background-image: linear-gradient(0deg, rgba(255, 255, 255, 0.92) 0%, #ffffff 100%);
   background-size: 100% 200%;
   -webkit-background-clip: text;
   background-clip: text;
@@ -610,7 +574,7 @@
   transform: translateY(calc(-1.5px - var(--vocal, 0) * 2.6px - var(--beat, 0) * 2px))
     scale(calc(1.028 + var(--beat, 0) * 0.055));
   filter: brightness(calc(1.05 + var(--beat, 0) * 0.26))
-    drop-shadow(0 -2px calc(12px + var(--vocal, 0) * 18px) rgba(249, 115, 22, 0.92));
+    drop-shadow(0 -2px calc(12px + var(--vocal, 0) * 18px) rgba(255, 255, 255, 0.5));
   animation: fxFlameConvect 1.4s ease-in-out infinite;
 }
 .wrap[data-effects='true'] .line[data-active='true'] .wordUnit[data-lit='true'][data-fx='ember']::before {
@@ -618,23 +582,23 @@
   position: absolute;
   inset: -3px -8px;
   border-radius: 999px;
-  background: radial-gradient(ellipse at 50% 80%, rgba(249, 115, 22, 0.5), transparent 74%);
+  background: radial-gradient(ellipse at 50% 80%, rgba(255, 255, 255, 0.22), transparent 74%);
   filter: blur(6px);
   pointer-events: none;
   z-index: 0;
   opacity: calc(0.6 + var(--vocal, 0) * 0.4);
 }
 
-/* 7. FROST: Crystalline Arctic ice-prism gradient + sharp specular frost glint */
+/* 7. FROST: Crisp white shimmer + specular underline glint */
 .wrap[data-effects='true'][data-synced='true'] .line[data-active='true'] .word[data-word-lit='true'][data-fx='frost'] {
-  background-image: linear-gradient(125deg, #bae6fd 0%, #7dd3fc 36%, #38bdf8 68%, #93c5fd 100%);
+  background-image: linear-gradient(125deg, #ffffff 0%, rgba(255, 255, 255, 0.88) 50%, #ffffff 100%);
   background-size: 220% 100%;
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
   transform: scale(calc(1.02 + var(--beat, 0) * 0.035));
   filter: brightness(1.06)
-    drop-shadow(0 0 calc(11px + var(--vocal, 0) * 14px) rgba(56, 189, 248, 0.9));
+    drop-shadow(0 0 calc(11px + var(--vocal, 0) * 14px) rgba(255, 255, 255, 0.52));
   animation: fxFrostFacet 460ms cubic-bezier(0.16, 1, 0.3, 1), fxFoilSweep 2.6s ease-in-out 460ms infinite;
 }
 .wrap[data-effects='true'] .line[data-active='true'] .wordUnit[data-lit='true'][data-fx='frost']::after {
@@ -645,20 +609,20 @@
   bottom: -2px;
   height: 2px;
   border-radius: 999px;
-  background: linear-gradient(90deg, transparent, #7dd3fc, #bae6fd, #38bdf8, transparent);
-  box-shadow: 0 0 10px #38bdf8;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.72), #ffffff, rgba(255, 255, 255, 0.72), transparent);
+  box-shadow: 0 0 10px rgba(255, 255, 255, 0.5);
   pointer-events: none;
   z-index: 2;
   animation: fxSpecGlint 780ms ease-out forwards;
 }
 
-/* 8. RIPPLE: Deep sapphire-cyan liquid wave + dual concentric water rings */
+/* 8. RIPPLE: Liquid wave + dual concentric white rings */
 .wrap[data-effects='true'][data-synced='true'] .line[data-active='true'] .word[data-word-lit='true'][data-fx='ripple'] {
-  background-image: linear-gradient(180deg, #bae6fd 0%, #60a5fa 52%, #3b82f6 100%);
+  background-image: linear-gradient(180deg, #ffffff 0%, rgba(255, 255, 255, 0.94) 100%);
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
-  filter: drop-shadow(0 3px calc(11px + var(--vocal, 0) * 14px) rgba(96, 165, 250, 0.88));
+  filter: drop-shadow(0 3px calc(11px + var(--vocal, 0) * 14px) rgba(255, 255, 255, 0.48));
   animation: fxLiquidWave 1.9s ease-in-out infinite;
 }
 .wrap[data-effects='true'] .line[data-active='true'] .wordUnit[data-lit='true'][data-fx='ripple']::before,
@@ -667,7 +631,7 @@
   position: absolute;
   inset: -4px -9px;
   border-radius: 999px;
-  border: 1.2px solid rgba(147, 197, 253, 0.72);
+  border: 1.2px solid rgba(255, 255, 255, 0.55);
   pointer-events: none;
   z-index: 0;
   opacity: 0;
@@ -679,13 +643,13 @@
   animation: fxWaterRipple 860ms cubic-bezier(0.16, 1, 0.3, 1) 180ms forwards;
 }
 
-/* 9. HAZE: Ethereal mist focus + continuous rising smoky phantom copy */
+/* 9. HAZE: Ethereal mist focus + continuous rising white phantom copy */
 .wrap[data-effects='true'][data-synced='true'] .line[data-active='true'] .word[data-word-lit='true'][data-fx='haze'] {
-  background-image: linear-gradient(180deg, var(--fx-a) 0%, #94a3b8 62%, var(--fx-b) 100%);
+  background-image: linear-gradient(180deg, #ffffff 0%, rgba(255, 255, 255, 0.88) 100%);
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
-  filter: drop-shadow(0 -3px 12px color-mix(in oklab, var(--ly-c2) 45%, rgba(148, 163, 184, 0.65)));
+  filter: drop-shadow(0 -3px 12px rgba(255, 255, 255, 0.42));
   animation: fxMistFocus 560ms cubic-bezier(0.22, 1, 0.36, 1), fxSmokeFloat 2.6s ease-in-out 560ms infinite;
 }
 .wrap[data-effects='true'] .line[data-active='true'] .wordUnit[data-lit='true'][data-fx='haze']::before {
@@ -696,20 +660,20 @@
   pointer-events: none;
   white-space: nowrap;
   z-index: 0;
-  color: color-mix(in oklab, #cbd5e1 68%, var(--ly-c2));
+  color: rgba(255, 255, 255, 0.58);
   -webkit-text-fill-color: currentColor;
   animation: fxVaporGhostLoop 1.8s ease-out infinite;
 }
 
-/* 10. VELOCITY: Supersonic forward lean + neon motion-ghost + laser streak */
+/* 10. VELOCITY: Supersonic forward lean + white motion-ghost + streak */
 .wrap[data-effects='true'][data-synced='true'] .line[data-active='true'] .word[data-word-lit='true'][data-fx='velocity'] {
-  background-image: linear-gradient(95deg, #a5b4fc 0%, #38bdf8 48%, #e879f9 100%);
+  background-image: linear-gradient(95deg, #ffffff 0%, rgba(255, 255, 255, 0.9) 50%, #ffffff 100%);
   background-size: 210% 100%;
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
   transform: translateX(calc(1.5px + var(--energy, 0) * 2.5px)) skewX(-9deg) scale(calc(1.024 + var(--beat, 0) * 0.04));
-  filter: drop-shadow(calc(-6px - var(--beat, 0) * 6px) 0 14px rgba(99, 102, 241, 0.85));
+  filter: drop-shadow(calc(-6px - var(--beat, 0) * 6px) 0 14px rgba(255, 255, 255, 0.5));
   animation: fxSlipstream 420ms cubic-bezier(0.16, 1, 0.3, 1), fxFoilSweep 2.1s ease-in-out 420ms infinite;
 }
 .wrap[data-effects='true'] .line[data-active='true'] .wordUnit[data-lit='true'][data-fx='velocity']::after {
@@ -720,20 +684,20 @@
   bottom: -2px;
   height: 2px;
   border-radius: 999px;
-  background: linear-gradient(90deg, transparent, #38bdf8, #e879f9, #a5b4fc);
-  box-shadow: 0 0 12px #38bdf8;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.65), #ffffff);
+  box-shadow: 0 0 12px rgba(255, 255, 255, 0.55);
   pointer-events: none;
   z-index: 2;
   animation: fxSpeedStreak 620ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-/* 11. HEARTBEAT: Warm ruby-rose gradient + continuous rhythmic lub-dub pulse */
+/* 11. HEARTBEAT: Pure white pulse + rhythmic lub-dub halo */
 .wrap[data-effects='true'][data-synced='true'] .line[data-active='true'] .word[data-word-lit='true'][data-fx='heartbeat'] {
-  background-image: linear-gradient(130deg, #fda4af 0%, #fb7185 45%, #e11d48 100%);
+  background-image: linear-gradient(130deg, #ffffff 0%, rgba(255, 255, 255, 0.94) 100%);
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
-  filter: drop-shadow(0 0 calc(11px + var(--vocal, 0) * 18px) rgba(244, 63, 94, 0.92));
+  filter: drop-shadow(0 0 calc(11px + var(--vocal, 0) * 18px) rgba(255, 255, 255, 0.55));
   animation: fxSystoleLoop 1.25s ease-in-out infinite;
 }
 .wrap[data-effects='true'] .line[data-active='true'] .wordUnit[data-lit='true'][data-fx='heartbeat']::before {
@@ -741,22 +705,21 @@
   position: absolute;
   inset: -4px -9px;
   border-radius: 999px;
-  background: radial-gradient(ellipse at center, rgba(251, 113, 133, 0.44), transparent 74%);
+  background: radial-gradient(ellipse at center, rgba(255, 255, 255, 0.24), transparent 74%);
   filter: blur(7px);
   pointer-events: none;
   z-index: 0;
   animation: fxSystoleHalo 1.25s ease-in-out infinite;
 }
 
-/* 12. INTOX: Hypnotic ultraviolet-emerald shimmer + zero-gravity liquid wave */
+/* 12. INTOX: Soft white shimmer + zero-gravity liquid wave */
 .wrap[data-effects='true'][data-synced='true'] .line[data-active='true'] .word[data-word-lit='true'][data-fx='intox'] {
-  background-image: linear-gradient(120deg, #d8b4fe 0%, #a855f7 38%, #34d399 78%, #bef264 100%);
+  background-image: linear-gradient(120deg, #ffffff 0%, rgba(255, 255, 255, 0.88) 50%, #ffffff 100%);
   background-size: 220% 100%;
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
-  filter: drop-shadow(0 0 calc(10px + var(--vocal, 0) * 16px) rgba(192, 132, 252, 0.9))
-    drop-shadow(0 0 18px rgba(52, 211, 153, 0.55));
+  filter: drop-shadow(0 0 calc(10px + var(--vocal, 0) * 16px) rgba(255, 255, 255, 0.52));
   animation: fxIntoxWave 2.1s ease-in-out infinite;
 }
 .wrap[data-effects='true'] .line[data-active='true'] .wordUnit[data-lit='true'][data-fx='intox']::before {
@@ -764,7 +727,7 @@
   position: absolute;
   inset: -4px -8px;
   border-radius: 999px;
-  background: radial-gradient(ellipse at center, rgba(168, 85, 247, 0.42), transparent 74%);
+  background: radial-gradient(ellipse at center, rgba(255, 255, 255, 0.22), transparent 74%);
   filter: blur(7px);
   pointer-events: none;
   z-index: 0;
@@ -773,11 +736,11 @@
 
 /* 13. STUTTER (Prosodic): Crisp 3-tap staccato bounce + ghost echo ("She-she-she") */
 .wrap[data-effects='true'][data-synced='true'] .line[data-active='true'] .word[data-word-lit='true'][data-fx='stutter'] {
-  background-image: linear-gradient(95deg, var(--fx-a) 0%, var(--fx-b) 100%);
+  background-image: linear-gradient(95deg, #ffffff 0%, rgba(255, 255, 255, 0.94) 100%);
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
-  filter: drop-shadow(0 0 calc(9px + var(--beat, 0) * 14px) var(--fx-b));
+  filter: drop-shadow(0 0 calc(9px + var(--beat, 0) * 14px) rgba(255, 255, 255, 0.48));
   animation: fxStutterTap 420ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 .wrap[data-effects='true'] .line[data-active='true'] .wordUnit[data-lit='true'][data-fx='stutter']::before {
@@ -788,18 +751,18 @@
   pointer-events: none;
   white-space: nowrap;
   z-index: 0;
-  color: var(--fx-b);
+  color: rgba(255, 255, 255, 0.72);
   -webkit-text-fill-color: currentColor;
   animation: fxStutterEcho 460ms steps(3, end) forwards;
 }
 
-/* 14. SUSTAIN (Prosodic): Held vocal note blooming live with --vocal + luminous ribbon */
+/* 14. SUSTAIN (Prosodic): Held vocal note blooming live with --vocal + luminous white underline */
 .wrap[data-effects='true'][data-synced='true'] .line[data-active='true'] .word[data-word-lit='true'][data-fx='sustain'] {
   background-image: linear-gradient(
     110deg,
-    var(--fx-a) 0%,
-    var(--fx-b) 52%,
-    color-mix(in oklab, var(--ly-c2) 78%, #e9d5ff) 100%
+    #ffffff 0%,
+    rgba(255, 255, 255, 0.9) 52%,
+    #ffffff 100%
   );
   background-size: 200% 100%;
   -webkit-background-clip: text;
@@ -807,7 +770,7 @@
   -webkit-text-fill-color: transparent;
   transform: translateY(calc(-1.5px - var(--vocal, 0) * 3.4px))
     scale(calc(1.025 + var(--vocal, 0) * 0.055));
-  filter: drop-shadow(0 0 calc(10px + var(--vocal, 0) * 22px) var(--fx-b));
+  filter: drop-shadow(0 0 calc(10px + var(--vocal, 0) * 22px) rgba(255, 255, 255, 0.52));
   animation: fxFoilSweep 2.2s ease-in-out infinite;
 }
 .wrap[data-effects='true'] .line[data-active='true'] .wordUnit[data-lit='true'][data-fx='sustain']::after {
@@ -818,22 +781,22 @@
   bottom: -2px;
   height: 2px;
   border-radius: 999px;
-  background: linear-gradient(90deg, transparent, var(--fx-a), var(--fx-b), transparent);
-  box-shadow: 0 0 10px var(--fx-b);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.85), #ffffff, transparent);
+  box-shadow: 0 0 10px rgba(255, 255, 255, 0.55);
   pointer-events: none;
   z-index: 2;
   transform-origin: left center;
   animation: fxCadenceLine 820ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-/* 15. CADENCE (Prosodic): Rhyme-pair & bar-end pop + glowing cover-triad underline sweep */
+/* 15. CADENCE (Prosodic): Rhyme-pair & bar-end pop + glowing white underline sweep */
 .wrap[data-effects='true'][data-synced='true'] .line[data-active='true'] .word[data-word-lit='true'][data-fx='cadence'] {
-  background-image: linear-gradient(120deg, var(--fx-a) 0%, var(--fx-b) 100%);
+  background-image: linear-gradient(120deg, #ffffff 0%, rgba(255, 255, 255, 0.94) 100%);
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
   transform: translateY(calc(-1px - var(--beat, 0) * 2px)) scale(calc(1.02 + var(--beat, 0) * 0.04));
-  filter: drop-shadow(0 0 calc(8px + var(--beat, 0) * 14px) color-mix(in oklab, var(--fx-b) 72%, transparent));
+  filter: drop-shadow(0 0 calc(8px + var(--beat, 0) * 14px) rgba(255, 255, 255, 0.45));
   animation: fxCadencePop 360ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 .wrap[data-effects='true'] .line[data-active='true'] .wordUnit[data-lit='true'][data-fx='cadence']::after {
@@ -844,8 +807,8 @@
   bottom: -2px;
   height: 2.2px;
   border-radius: 999px;
-  background: linear-gradient(90deg, transparent 0%, var(--fx-a) 35%, var(--fx-b) 75%, transparent 100%);
-  box-shadow: 0 0 10px var(--fx-b);
+  background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.82) 35%, #ffffff 75%, transparent 100%);
+  box-shadow: 0 0 10px rgba(255, 255, 255, 0.5);
   pointer-events: none;
   z-index: 2;
   transform-origin: left center;
@@ -860,21 +823,21 @@
   opacity: 0.85;
 }
 .wrap[data-effects='true'][data-synced='true'] .line[data-active='true'] .word[data-word-lit='true'][data-fx='adlib'] {
-  background-image: linear-gradient(120deg, var(--fx-a) 0%, var(--fx-b) 100%);
+  background-image: linear-gradient(120deg, #ffffff 0%, rgba(255, 255, 255, 0.88) 100%);
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
   animation: fxAdlibFloat 1.8s ease-in-out infinite;
 }
 
-/* 17. BALLISTIC: Supersonic recoil kickback + blazing horizontal tracer dart ("пули", "выстрел", "bullets") */
+/* 17. BALLISTIC: Supersonic recoil kickback + horizontal white tracer dart */
 .wrap[data-effects='true'][data-synced='true'] .line[data-active='true'] .word[data-word-lit='true'][data-fx='ballistic'] {
-  background-image: linear-gradient(95deg, #fde68a 0%, #fb923c 48%, #ef4444 100%);
+  background-image: linear-gradient(95deg, #ffffff 0%, rgba(255, 255, 255, 0.94) 100%);
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
   transform: translateX(calc(var(--beat, 0) * -2px)) scale(calc(1.035 + var(--beat, 0) * 0.055));
-  filter: drop-shadow(0 0 calc(11px + var(--beat, 0) * 20px) rgba(249, 115, 22, 0.92));
+  filter: drop-shadow(0 0 calc(11px + var(--beat, 0) * 20px) rgba(255, 255, 255, 0.55));
   animation: fxBallisticRecoil 360ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 .wrap[data-effects='true'] .line[data-active='true'] .wordUnit[data-lit='true'][data-fx='ballistic']::after {
@@ -885,20 +848,20 @@
   top: 52%;
   height: 2.4px;
   border-radius: 999px;
-  background: linear-gradient(90deg, transparent 0%, #ef4444 25%, #fb923c 62%, #fde68a 92%, transparent 100%);
-  box-shadow: 0 0 14px #f97316;
+  background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.6) 25%, #ffffff 62%, rgba(255, 255, 255, 0.9) 92%, transparent 100%);
+  box-shadow: 0 0 14px rgba(255, 255, 255, 0.6);
   pointer-events: none;
   z-index: 3;
   animation: fxTracerDart 440ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-/* 18. TEARDROP: Liquid sapphire-crystal sheen + forming & falling droplet ("слёзы", "плачу", "капли") */
+/* 18. TEARDROP: Liquid white sheen + forming & falling droplet */
 .wrap[data-effects='true'][data-synced='true'] .line[data-active='true'] .word[data-word-lit='true'][data-fx='teardrop'] {
-  background-image: linear-gradient(180deg, #e0f2fe 0%, #7dd3fc 48%, #38bdf8 100%);
+  background-image: linear-gradient(180deg, #ffffff 0%, rgba(255, 255, 255, 0.92) 100%);
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
-  filter: drop-shadow(0 4px calc(11px + var(--vocal, 0) * 15px) rgba(56, 189, 248, 0.88));
+  filter: drop-shadow(0 4px calc(11px + var(--vocal, 0) * 15px) rgba(255, 255, 255, 0.5));
   animation: fxTeardropSway 2.1s ease-in-out infinite;
 }
 .wrap[data-effects='true'] .line[data-active='true'] .wordUnit[data-lit='true'][data-fx='teardrop']::after {
@@ -909,21 +872,21 @@
   width: 5px;
   height: 7px;
   border-radius: 50% 50% 55% 55% / 38% 38% 62% 62%;
-  background: linear-gradient(180deg, #bae6fd, #38bdf8);
-  box-shadow: 0 0 9px #38bdf8;
+  background: linear-gradient(180deg, #ffffff, rgba(255, 255, 255, 0.72));
+  box-shadow: 0 0 9px rgba(255, 255, 255, 0.55);
   pointer-events: none;
   z-index: 2;
   animation: fxTeardropFall 1.35s cubic-bezier(0.32, 0, 0.67, 0) infinite;
 }
 
-/* 19. LIGHTNING: Double high-voltage strobe flash + jagged diagonal electric arc ("молния", "разряд", "вспышка") */
+/* 19. LIGHTNING: Double high-voltage strobe flash + jagged diagonal white arc */
 .wrap[data-effects='true'][data-synced='true'] .line[data-active='true'] .word[data-word-lit='true'][data-fx='lightning'] {
-  background-image: linear-gradient(115deg, #bae6fd 0%, #38bdf8 44%, #c084fc 100%);
+  background-image: linear-gradient(115deg, #ffffff 0%, rgba(255, 255, 255, 0.94) 100%);
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
   transform: skewX(-6deg) scale(calc(1.03 + var(--beat, 0) * 0.05));
-  filter: drop-shadow(0 0 calc(12px + var(--beat, 0) * 22px) rgba(56, 189, 248, 0.95));
+  filter: drop-shadow(0 0 calc(12px + var(--beat, 0) * 22px) rgba(255, 255, 255, 0.62));
   animation: fxLightningStrike 520ms steps(2, end), fxFoilSweep 1.8s ease-in-out 520ms infinite;
 }
 .wrap[data-effects='true'] .line[data-active='true'] .wordUnit[data-lit='true'][data-fx='lightning']::after {
@@ -933,21 +896,21 @@
   right: -6%;
   top: 46%;
   height: 2px;
-  background: linear-gradient(90deg, transparent, #7dd3fc, #e9d5ff, #38bdf8, transparent);
-  box-shadow: 0 0 14px #38bdf8;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.85), #ffffff, rgba(255, 255, 255, 0.85), transparent);
+  box-shadow: 0 0 14px rgba(255, 255, 255, 0.6);
   pointer-events: none;
   z-index: 3;
   transform: rotate(-18deg);
   animation: fxElectricArc 480ms ease-out forwards;
 }
 
-/* 20. PHANTOM: Haunting twin astral-projection split into twilight mist ("умру", "смерть", "призрак", "кошмар") */
+/* 20. PHANTOM: Haunting twin astral-projection split into white mist */
 .wrap[data-effects='true'][data-synced='true'] .line[data-active='true'] .word[data-word-lit='true'][data-fx='phantom'] {
-  background-image: linear-gradient(180deg, #e9d5ff 0%, #a78bfa 52%, #818cf8 100%);
+  background-image: linear-gradient(180deg, #ffffff 0%, rgba(255, 255, 255, 0.9) 100%);
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
-  filter: drop-shadow(0 0 calc(12px + var(--vocal, 0) * 16px) rgba(167, 139, 250, 0.85));
+  filter: drop-shadow(0 0 calc(12px + var(--vocal, 0) * 16px) rgba(255, 255, 255, 0.5));
   animation: fxMistFocus 480ms cubic-bezier(0.22, 1, 0.36, 1), fxSmokeFloat 2.4s ease-in-out 480ms infinite;
 }
 .wrap[data-effects='true'] .line[data-active='true'] .wordUnit[data-lit='true'][data-fx='phantom']::before,
@@ -959,7 +922,7 @@
   pointer-events: none;
   white-space: nowrap;
   z-index: 0;
-  color: rgba(196, 181, 253, 0.62);
+  color: rgba(255, 255, 255, 0.55);
   -webkit-text-fill-color: currentColor;
 }
 .wrap[data-effects='true'] .line[data-active='true'] .wordUnit[data-lit='true'][data-fx='phantom']::before {
@@ -1009,7 +972,7 @@
 @keyframes fxBallisticRecoil {
   0% {
     transform: translateX(7px) skewX(-12deg) scale(1.12);
-    filter: brightness(1.65) drop-shadow(0 0 22px #f97316);
+    filter: brightness(1.65) drop-shadow(0 0 22px rgba(255, 255, 255, 0.78));
   }
   42% {
     transform: translateX(-5px) skewX(-4deg) scale(1.05);
@@ -1061,7 +1024,7 @@
 
 @keyframes fxLightningStrike {
   0% {
-    filter: brightness(2.1) drop-shadow(0 0 26px #7dd3fc);
+    filter: brightness(2.1) drop-shadow(0 0 26px rgba(255, 255, 255, 0.85));
     transform: translate(-2px, -1px) skewX(-14deg) scale(1.1);
   }
   35% {
@@ -1069,7 +1032,7 @@
     transform: translate(2px, 1px) skewX(-4deg) scale(1.01);
   }
   68% {
-    filter: brightness(1.85) drop-shadow(0 0 22px #c084fc);
+    filter: brightness(1.85) drop-shadow(0 0 22px rgba(255, 255, 255, 0.75));
     transform: translate(-1px, -1px) skewX(-10deg) scale(1.07);
   }
   100% {

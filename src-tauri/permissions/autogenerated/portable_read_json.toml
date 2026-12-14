@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-portable-read-json"
+description = "Enables the portable_read_json command without any pre-configured scope."
+commands.allow = ["portable_read_json"]
+
+[[permission]]
+identifier = "deny-portable-read-json"
+description = "Denies the portable_read_json command without any pre-configured scope."
+commands.deny = ["portable_read_json"]

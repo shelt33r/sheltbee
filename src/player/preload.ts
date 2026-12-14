@@ -180,6 +180,10 @@ async function preloadTrack(gen: number, track: Track, fetchGen = fetchGeneratio
   warmCoverImages(track)
   const lyricsTask = warmTrackLyrics(gen, track)
   const svc = serviceOf(track)
+  if (svc === 'local') {
+    await lyricsTask
+    return
+  }
   if (svc === 'spotify') {
     const spId = track.spotifyId || (track.url?.startsWith('spotify:track:') ? track.url.slice('spotify:track:'.length) : '')
     const tasks: Promise<unknown>[] = [lyricsTask]

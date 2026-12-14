@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-local-default-music-dir"
+description = "Enables the local_default_music_dir command without any pre-configured scope."
+commands.allow = ["local_default_music_dir"]
+
+[[permission]]
+identifier = "deny-local-default-music-dir"
+description = "Denies the local_default_music_dir command without any pre-configured scope."
+commands.deny = ["local_default_music_dir"]

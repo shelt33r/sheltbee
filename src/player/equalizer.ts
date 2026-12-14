@@ -4,6 +4,7 @@ import { debouncedSaver, loadJSON } from '../lib/persist'
 
 export const EQ_FREQUENCIES = [32, 64, 125, 250, 500, 1000, 2000, 4000, 8000, 16000] as const
 export const EQ_BAND_LABELS = ['32', '64', '125', '250', '500', '1К', '2К', '4К', '8К', '16К'] as const
+export const PLAYBACK_RATE_PRESETS = [0.85, 0.92, 1, 1.15] as const
 
 export type EqPresetId =
   | 'flat'
@@ -122,6 +123,8 @@ interface EqPersisted {
   clarity: number
   stereoWidth: number
   reverb: number
+  playbackRate: number
+  preservesPitch: boolean
 }
 
 export interface EqualizerState extends EqPersisted {
@@ -137,6 +140,9 @@ export interface EqualizerState extends EqPersisted {
   setReverb(pct: number): void
   setPreampDb(db: number): void
   setAutoGain(autoGain: boolean): void
+  setPlaybackRate(rate: number): void
+  setPreservesPitch(preserve: boolean): void
+  resetPlaybackRate(): void
   resetEqualizer(): void
   setEqMode(eqMode: EqMode): void
   openPopover(anchorRect?: EqAnchorRect | null): void
@@ -154,17 +160,21 @@ function clampStep(v: number, min: number, max: number, decimals = 1, fallback =
   return Math.round(clamped * scale) / scale
 }
 
-export const clampBandDb = (v: number): number => clampStep(v, -12, 12, 1, 0)
+export function bandMaxDb(index: number): number {
+  return index === 0 || index === 1 ? 18 : 12
+}
+export const clampBandDb = (v: number, index = 2): number => clampStep(v, -12, bandMaxDb(index), 1, 0)
 export const clampPreampDb = (v: number): number => clampStep(v, -12, 12, 1, 0)
-export const clampBassBoost = (v: number): number => clampStep(v, 0, 12, 1, 0)
+export const clampBassBoost = (v: number): number => clampStep(v, 0, 18, 1, 0)
 export const clampClarity = (v: number): number => clampStep(v, -6, 10, 1, 0)
 export const clampStereoWidth = (v: number): number => clampStep(v, 0, 200, 0, 100)
 export const clampReverb = (v: number): number => clampStep(v, 0, 100, 0, 0)
+export const clampPlaybackRate = (v: number): number => clampStep(v, 0.5, 1.5, 2, 1)
 
 function normalizeBands(raw: unknown): EqBands {
   const arr = Array.isArray(raw) ? raw : []
   const out = new Array<number>(10)
-  for (let i = 0; i < 10; i++) out[i] = clampBandDb(Number(arr[i] ?? 0))
+  for (let i = 0; i < 10; i++) out[i] = clampBandDb(Number(arr[i] ?? 0), i)
   return out as EqBands
 }
 
@@ -183,7 +193,7 @@ export function computeAutoGainDb(params: {
   if (!params.autoGain) return base
   let maxBoost = 0
   for (let i = 0; i < Math.min(10, params.bands.length); i++) {
-    const b = clampBandDb(params.bands[i] ?? 0)
+    const b = clampBandDb(params.bands[i] ?? 0, i)
     const bassContrib = i === 0 ? params.bassBoost : i === 1 ? params.bassBoost * 0.85 : i === 2 ? params.bassBoost * 0.45 : 0
     const clar = Math.max(0, params.clarity)
     const clarContrib = i >= 8 ? clar * 0.8 : i >= 6 ? clar * 0.5 : 0
@@ -221,7 +231,7 @@ export function sampleResponseCurveDb(
     let db = 0
 
     for (let i = 0; i < EQ_FREQUENCIES.length; i++) {
-      const gain = clampBandDb(params.bands[i] ?? 0)
+      const gain = clampBandDb(params.bands[i] ?? 0, i)
       if (gain === 0) continue
       const diff = lf - logCenters[i]
       if (i === 0) {
@@ -248,7 +258,7 @@ export function sampleResponseCurveDb(
       db += (params.clarity * 0.65) / (1 + Math.exp(-(lf - clarShelfLog) * 1.9))
     }
 
-    out[k] = Math.max(-16, Math.min(18, db))
+    out[k] = Math.max(-16, Math.min(24, db))
   }
   return out
 }
@@ -262,7 +272,9 @@ export function isEqualizerActive(st: {
   clarity: number
   stereoWidth: number
   reverb: number
+  playbackRate?: number
 }): boolean {
+  if (typeof st.playbackRate === 'number' && Math.abs(st.playbackRate - 1) > 0.005) return true
   if (!st.enabled) return false
   if (st.presetId !== 'flat') return true
   if (Math.abs(st.preampDb) > 0.05 || st.bassBoost > 0.05 || Math.abs(st.clarity) > 0.05) return true
@@ -280,6 +292,17 @@ const DEFAULT_STATE: EqPersisted = {
   clarity: 0,
   stereoWidth: 100,
   reverb: 0,
+  playbackRate: 1,
+  preservesPitch: false,
+}
+
+type PlaybackRateHandler = (rate: number, preservesPitch: boolean) => void
+let playbackRateHandler: PlaybackRateHandler | null = null
+
+export function registerPlaybackRateHandler(fn: PlaybackRateHandler): void {
+  playbackRateHandler = fn
+  const st = useEqualizer.getState()
+  fn(st.playbackRate, st.preservesPitch)
 }
 
 function snapshotPersisted(s: EqualizerState): EqPersisted {
@@ -293,6 +316,8 @@ function snapshotPersisted(s: EqualizerState): EqPersisted {
     clarity: s.clarity,
     stereoWidth: s.stereoWidth,
     reverb: s.reverb,
+    playbackRate: s.playbackRate,
+    preservesPitch: s.preservesPitch,
   }
 }
 
@@ -301,6 +326,9 @@ export const useEqualizer = create<EqualizerState>((set, get) => {
     set(patch)
     const next = get()
     syncDspFromState(next)
+    if ('playbackRate' in patch || 'preservesPitch' in patch) {
+      playbackRateHandler?.(next.playbackRate, next.preservesPitch)
+    }
     eqSaver.save(snapshotPersisted(next))
   }
 
@@ -330,7 +358,7 @@ export const useEqualizer = create<EqualizerState>((set, get) => {
     setBand(index, db) {
       if (index < 0 || index >= 10) return
       const bands = [...get().bands] as EqBands
-      bands[index] = clampBandDb(db)
+      bands[index] = clampBandDb(db, index)
       commit({ bands, presetId: 'custom' })
     },
 
@@ -356,6 +384,18 @@ export const useEqualizer = create<EqualizerState>((set, get) => {
 
     setAutoGain(autoGain) {
       commit({ autoGain })
+    },
+
+    setPlaybackRate(rate) {
+      commit({ playbackRate: clampPlaybackRate(rate) })
+    },
+
+    setPreservesPitch(preservesPitch) {
+      commit({ preservesPitch: Boolean(preservesPitch) })
+    },
+
+    resetPlaybackRate() {
+      commit({ playbackRate: 1, preservesPitch: false })
     },
 
     resetEqualizer() {
@@ -403,6 +443,8 @@ interface EqGraph {
   dryGain: GainNode
   wetGain: GainNode
   limiter: DynamicsCompressorNode
+  limiterWet: GainNode
+  limiterDry: GainNode
   analyser: AnalyserNode
 }
 
@@ -489,19 +531,21 @@ function ensureGraph(): EqGraph | null {
 
   const sumNode = ctx.createGain()
 
-  // Safety anti-clipping brickwall-style compressor before output
+  // Safety anti-clipping brickwall-style compressor before output (bypassed when autoGain is off for external DSP like Peace / Equalizer APO)
   const limiter = ctx.createDynamicsCompressor()
-  limiter.threshold.value = -1.0
-  limiter.knee.value = 6.0
-  limiter.ratio.value = 12.0
-  limiter.attack.value = 0.002
-  limiter.release.value = 0.08
+  limiter.threshold.value = -0.5
+  limiter.knee.value = 2.0
+  limiter.ratio.value = 10.0
+  limiter.attack.value = 0.003
+  limiter.release.value = 0.14
+  const limiterWet = ctx.createGain()
+  const limiterDry = ctx.createGain()
 
   const analyser = ctx.createAnalyser()
   analyser.fftSize = 1024
   analyser.smoothingTimeConstant = 0.82
 
-  // Wire chain: input -> preamp -> bassShelf -> bassPunch -> [10 bands] -> clarityBell -> clarityShelf -> M/S -> Dry/Wet -> limiter -> analyser -> destination
+  // Wire chain: input -> preamp -> bassShelf -> bassPunch -> [10 bands] -> clarityBell -> clarityShelf -> M/S -> Dry/Wet -> Limiter/Bypass -> analyser -> destination
   inputNode.connect(preampGain)
   preampGain.connect(bassShelf)
   bassShelf.connect(bassPunch)
@@ -535,7 +579,10 @@ function ensureGraph(): EqGraph | null {
   wetGain.connect(sumNode)
 
   sumNode.connect(limiter)
-  limiter.connect(analyser)
+  limiter.connect(limiterWet)
+  limiterWet.connect(analyser)
+  sumNode.connect(limiterDry)
+  limiterDry.connect(analyser)
   analyser.connect(ctx.destination)
 
   graph = {
@@ -554,6 +601,8 @@ function ensureGraph(): EqGraph | null {
     dryGain,
     wetGain,
     limiter,
+    limiterWet,
+    limiterDry,
     analyser,
   }
   syncDspFromState(useEqualizer.getState())
@@ -592,8 +641,13 @@ function syncDspFromState(st: EqualizerState): void {
     setParamSmooth(graph.widenerRL.gain, 0, ctx)
     setParamSmooth(graph.dryGain.gain, 1, ctx)
     setParamSmooth(graph.wetGain.gain, 0, ctx)
+    setParamSmooth(graph.limiterWet.gain, 0, ctx)
+    setParamSmooth(graph.limiterDry.gain, 1, ctx)
     return
   }
+
+  setParamSmooth(graph.limiterWet.gain, st.autoGain ? 1 : 0, ctx)
+  setParamSmooth(graph.limiterDry.gain, st.autoGain ? 0 : 1, ctx)
 
   const effPreampDb = computeAutoGainDb(st)
   const preampLin = Math.pow(10, effPreampDb / 20)
@@ -602,7 +656,7 @@ function syncDspFromState(st: EqualizerState): void {
   setParamSmooth(graph.bassShelf.gain, st.bassBoost, ctx)
   setParamSmooth(graph.bassPunch.gain, st.bassBoost * 0.35, ctx)
   for (let i = 0; i < graph.bandFilters.length; i++) {
-    setParamSmooth(graph.bandFilters[i].gain, clampBandDb(st.bands[i] ?? 0), ctx)
+    setParamSmooth(graph.bandFilters[i].gain, clampBandDb(st.bands[i] ?? 0, i), ctx)
   }
   setParamSmooth(graph.clarityBell.gain, st.clarity * 0.55, ctx)
   setParamSmooth(graph.clarityShelf.gain, st.clarity * 0.65, ctx)
@@ -690,6 +744,10 @@ export async function initEqualizer(): Promise<void> {
     clarity: clampClarity(Number(saved.clarity ?? 0)),
     stereoWidth: clampStereoWidth(Number(saved.stereoWidth ?? 100)),
     reverb: clampReverb(Number(saved.reverb ?? 0)),
+    playbackRate: clampPlaybackRate(Number(saved.playbackRate ?? 1)),
+    preservesPitch: typeof saved.preservesPitch === 'boolean' ? saved.preservesPitch : false,
   })
-  syncDspFromState(useEqualizer.getState())
+  const next = useEqualizer.getState()
+  syncDspFromState(next)
+  playbackRateHandler?.(next.playbackRate, next.preservesPitch)
 }

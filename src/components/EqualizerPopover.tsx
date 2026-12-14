@@ -1,4 +1,4 @@
-import { AudioLines, Orbit, RotateCcw, Shield, ShieldCheck, Sparkles, Waves, X } from 'lucide-react'
+import { AudioLines, Gauge, Orbit, RotateCcw, Shield, ShieldCheck, Sparkles, Waves, X } from 'lucide-react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import {
   useCallback,
@@ -14,9 +14,11 @@ import {
 } from 'react'
 import { useWindowVisibility } from '../lib/windowVisibility'
 import {
+  bandMaxDb,
   EQ_BAND_LABELS,
   EQ_PRESETS,
   isEqualizerActive,
+  PLAYBACK_RATE_PRESETS,
   readEqualizerSpectrum,
   sampleResponseCurveDb,
   useEqualizer,
@@ -78,6 +80,7 @@ export function EqualizerButton({
   const clarity = useEqualizer((eq) => eq.clarity)
   const stereoWidth = useEqualizer((eq) => eq.stereoWidth)
   const reverb = useEqualizer((eq) => eq.reverb)
+  const playbackRate = useEqualizer((eq) => eq.playbackRate)
 
   const active = isEqualizerActive({
     enabled,
@@ -88,6 +91,7 @@ export function EqualizerButton({
     clarity,
     stereoWidth,
     reverb,
+    playbackRate,
   })
 
   return (
@@ -171,12 +175,13 @@ function BandSlider({
 }) {
   const trackRef = useRef<HTMLDivElement>(null)
   const [dragging, setDragging] = useState(false)
+  const maxDb = bandMaxDb(index)
 
   const dbFromPointer = (clientY: number) => {
     const rect = trackRef.current?.getBoundingClientRect()
     if (!rect || rect.height <= 0) return value
     const ratio = Math.min(1, Math.max(0, (rect.bottom - clientY) / rect.height))
-    const rawDb = ratio * 24 - 12
+    const rawDb = ratio <= 0.5 ? (ratio / 0.5) * 12 - 12 : ((ratio - 0.5) / 0.5) * maxDb
     return Math.round(rawDb * 2) / 2
   }
 
@@ -222,7 +227,10 @@ function BandSlider({
   }
 
   const displayVal = enabled ? value : 0
-  const norm = ((displayVal + 12) / 24) * 100
+  const norm =
+    displayVal <= 0
+      ? ((displayVal + 12) / 12) * 50
+      : 50 + (Math.min(maxDb, displayVal) / maxDb) * 50
   const fillBottom = displayVal >= 0 ? 50 : norm
   const fillHeight = Math.abs(norm - 50)
   const nonZero = enabled && Math.abs(value) >= 0.05
@@ -237,7 +245,7 @@ function BandSlider({
       aria-label={`Частота ${EQ_BAND_LABELS[index]} Гц`}
       aria-orientation="vertical"
       aria-valuemin={-12}
-      aria-valuemax={12}
+      aria-valuemax={maxDb}
       aria-valuenow={value}
       aria-valuetext={formatSignedDb(value)}
       onPointerDown={onPointerDown}
@@ -589,6 +597,8 @@ export function EqualizerPopover() {
   const clarity = useEqualizer((eq) => eq.clarity)
   const stereoWidth = useEqualizer((eq) => eq.stereoWidth)
   const reverb = useEqualizer((eq) => eq.reverb)
+  const playbackRate = useEqualizer((eq) => eq.playbackRate)
+  const preservesPitch = useEqualizer((eq) => eq.preservesPitch)
   const eqMode = useEqualizer((eq) => eq.eqMode)
   const isPlaying = usePlayer((p) => p.isPlaying)
 
@@ -602,6 +612,9 @@ export function EqualizerPopover() {
     setReverb,
     setPreampDb,
     setAutoGain,
+    setPlaybackRate,
+    setPreservesPitch,
+    resetPlaybackRate,
     resetEqualizer,
     closePopover,
   } = useEqualizer.getState()
@@ -685,6 +698,7 @@ export function EqualizerPopover() {
     clarity,
     stereoWidth,
     reverb,
+    playbackRate,
   })
 
   const activePresetLabel =
@@ -837,19 +851,19 @@ export function EqualizerPopover() {
               label="Бас"
               valueLabel={bassBoost > 0 ? `+${bassBoost.toFixed(1)} дБ` : '0.0 дБ'}
               active={bassBoost > 0}
-              intensity={bassBoost / 12}
+              intensity={bassBoost / 18}
               onReset={() => setBassBoost(0)}
             >
               <Slider
                 size="sm"
                 tone={bassBoost > 0 ? 'accent' : 'light'}
                 label="Усиление баса"
-                value={bassBoost / 12}
-                step={0.5 / 12}
-                wheelStep={0.5 / 12}
-                valueText={(v) => `+${(v * 12).toFixed(1)} дБ`}
-                onChange={(v) => setBassBoost(v * 12)}
-                onCommit={(v) => setBassBoost(v * 12)}
+                value={bassBoost / 18}
+                step={0.5 / 18}
+                wheelStep={0.5 / 18}
+                valueText={(v) => `+${(v * 18).toFixed(1)} дБ`}
+                onChange={(v) => setBassBoost(v * 18)}
+                onCommit={(v) => setBassBoost(v * 18)}
               />
             </MacroCard>
 
@@ -919,7 +933,7 @@ export function EqualizerPopover() {
 
           <div className={s.stage}>
             <div className={s.stageScale} aria-hidden="true">
-              <span>+12</span>
+              <span>+18</span>
               <span>0</span>
               <span>-12</span>
             </div>
@@ -934,6 +948,59 @@ export function EqualizerPopover() {
                   onChange={(nextDb) => setBand(idx, nextDb)}
                 />
               ))}
+            </div>
+          </div>
+
+          <div className={s.speedSection}>
+            <div className={s.speedHead}>
+              <span className={s.speedTitleWrap}>
+                <Gauge size={13.5} strokeWidth={2.1} />
+                <span>Скорость и тон</span>
+              </span>
+              <span className={s.speedMeta}>
+                {(Math.abs(playbackRate - 1) > 0.005 || preservesPitch) && (
+                  <button type="button" className={s.speedResetBtn} onClick={resetPlaybackRate}>
+                    Сброс
+                  </button>
+                )}
+                <span className={s.speedVal} data-accent={Math.abs(playbackRate - 1) > 0.005 || undefined}>
+                  {playbackRate.toFixed(2)}×
+                </span>
+              </span>
+            </div>
+            <Slider
+              size="sm"
+              tone={Math.abs(playbackRate - 1) > 0.005 ? 'accent' : 'light'}
+              label="Скорость воспроизведения"
+              value={(playbackRate - 0.5) / 1.0}
+              step={0.01}
+              wheelStep={0.01}
+              valueText={(v) => `${(0.5 + v).toFixed(2)}×`}
+              onChange={(v) => setPlaybackRate(0.5 + v)}
+              onCommit={(v) => setPlaybackRate(0.5 + v)}
+            />
+            <div className={s.speedPresets}>
+              <div className={s.speedPresetGroup} role="group" aria-label="Пресеты скорости">
+                {PLAYBACK_RATE_PRESETS.map((preset) => (
+                  <button
+                    key={preset}
+                    type="button"
+                    className={s.speedPresetBtn}
+                    data-active={Math.abs(playbackRate - preset) < 0.005 || undefined}
+                    onClick={() => setPlaybackRate(preset)}
+                  >
+                    {preset.toFixed(2)}x
+                  </button>
+                ))}
+              </div>
+              <label className={s.pitchRow} title="Выкл: аналоговый сдвиг питча (как в MusicBee)">
+                <span>Сохранять тональность</span>
+                <Switch
+                  checked={preservesPitch}
+                  onChange={setPreservesPitch}
+                  label="Сохранять тональность при изменении скорости"
+                />
+              </label>
             </div>
           </div>
 

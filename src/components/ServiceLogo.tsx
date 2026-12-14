@@ -25,6 +25,20 @@ export function ServiceLogo({ id, size, className, tone = 'brand', shape = 'tile
   tone?: 'brand' | 'dark'
   shape?: 'tile' | 'circle'
 }) {
+  if (id === 'local') {
+    const dark = tone === 'dark'
+    return (
+      <svg className={className} role="img" aria-label="Медиатека" viewBox="0 0 24 24" width={size} height={size} style={{ flex: 'none', display: 'inline-block' }}>
+        {shape === 'circle' ? (
+          <circle cx="12" cy="12" r="11" fill={dark ? TILE : '#a855f7'} />
+        ) : (
+          <path d={TILE_SQUIRCLE_PATH} fill={dark ? TILE : '#a855f7'} />
+        )}
+        <circle cx="12" cy="12" r="5.5" fill="none" stroke={dark ? '#a855f7' : '#fff'} strokeWidth="1.9" />
+        <circle cx="12" cy="12" r="1.7" fill={dark ? '#a855f7' : '#fff'} />
+      </svg>
+    )
+  }
   if (id === 'youtube') {
     const dark = tone === 'dark'
     return (

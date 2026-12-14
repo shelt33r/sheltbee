@@ -2,6 +2,7 @@ import { getSessionPhases } from '../lib/sessionPhases'
 import { invoke, isTauri } from '../lib/tauri'
 import { readCachedLyrics, writeCachedLyrics } from '../lyrics/cache'
 import { lyricsMatch, searchQueriesFor } from '../lyrics/match'
+import { isMetadataCreditLine, parseLrc } from '../lyrics/parse'
 import {
   geniusLyrics,
   kugouLyrics,
@@ -185,7 +186,50 @@ async function resolveLyrics(rawTrack: Track): Promise<Lyrics | null> {
   const health: ProviderHealth = { cleanResponses: 0, transportErrors: 0 }
   const fetcher = makeTrackedFetcher(health)
 
-  if (t.service === 'spotify' && t.spotifyId && canUseSpotifyNativeLyrics()) {
+  if (t.service === 'local' && t.localPath && isTauri()) {
+    const localRes = await trackCall(
+      invoke<{ syncedLyrics?: string | null; plainLyrics?: string | null; source: 'tag' | 'lrc' | 'lrclib' } | null>(
+        'get_local_track_lyrics',
+        { localPath: t.localPath },
+      ),
+      health,
+    )
+    if (localRes) {
+      const credits =
+        localRes.source === 'tag'
+          ? 'Текст: теги файла'
+          : localRes.source === 'lrc'
+            ? 'Текст: файл .lrc'
+            : 'Текст: LRCLIB'
+      const sourceId = localRes.source === 'lrclib' ? 'lrclib' : 'local'
+      if (localRes.syncedLyrics) {
+        const syncedLines = parseLrc(localRes.syncedLyrics).filter((l) => !isMetadataCreditLine(l.text))
+        if (syncedLines.length) {
+          const res: Lyrics = { synced: true, source: sourceId, lines: syncedLines, credits }
+          writeCachedLyrics(t.key, res)
+          return res
+        }
+      }
+      if (localRes.plainLyrics) {
+        const syncedLines = parseLrc(localRes.plainLyrics).filter((l) => !isMetadataCreditLine(l.text))
+        if (syncedLines.length) {
+          const res: Lyrics = { synced: true, source: sourceId, lines: syncedLines, credits }
+          writeCachedLyrics(t.key, res)
+          return res
+        }
+        const plainLines = localRes.plainLyrics
+          .split(/\r?\n/)
+          .map((l) => l.trim())
+          .filter((l) => l.length > 0 && !isMetadataCreditLine(l))
+          .map((text) => ({ text }))
+        if (plainLines.length) {
+          const res: Lyrics = { synced: false, source: sourceId, lines: plainLines, credits }
+          writeCachedLyrics(t.key, res)
+          return res
+        }
+      }
+    }
+  } else if (t.service === 'spotify' && t.spotifyId && canUseSpotifyNativeLyrics()) {
     const native = await trackCall(sp.getSpotifyLyrics(t.spotifyId, t.cover?.l ?? t.cover?.m ?? t.cover?.s), health)
     if (native) {
       best = preferBetter(best, { ...native, source: native.source ?? 'spotify' })

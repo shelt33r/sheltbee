@@ -102,6 +102,14 @@
     "allow-fetch-notifications",
     "allow-window-fullscreen",
     "allow-window-is-fullscreen",
-    "allow-app-quit"
+    "allow-app-quit",
+    "allow-portable-read-json",
+    "allow-portable-write-json",
+    "allow-local-default-music-dir",
+    "allow-local-get-config",
+    "allow-local-save-config",
+    "allow-local-load-library",
+    "allow-scan-local-folders",
+    "allow-get-local-track-lyrics"
   ]
 }

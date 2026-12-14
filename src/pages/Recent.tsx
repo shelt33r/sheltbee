@@ -13,7 +13,7 @@ import s from './pages.module.css'
 
 const RECENT_FILTER_KEY = 'nocturne:recent-filter:v1'
 type RecentServiceFilter = Record<ServiceId, boolean>
-const DEFAULT_FILTER: RecentServiceFilter = { vk: true, sc: true, spotify: true, youtube: true }
+const DEFAULT_FILTER: RecentServiceFilter = { vk: true, sc: true, spotify: true, youtube: true, local: true }
 
 function loadRecentFilter(): RecentServiceFilter {
   try {
@@ -26,6 +26,7 @@ function loadRecentFilter(): RecentServiceFilter {
       sc: typeof parsed.sc === 'boolean' ? parsed.sc : true,
       spotify: typeof parsed.spotify === 'boolean' ? parsed.spotify : true,
       youtube: typeof parsed.youtube === 'boolean' ? parsed.youtube : true,
+      local: typeof parsed.local === 'boolean' ? parsed.local : true,
     }
   } catch {
     return DEFAULT_FILTER
@@ -82,7 +83,7 @@ export function Recent() {
       />
       {history.length > 0 && (
         <div className={s.serviceFilters} role="group" aria-label="Фильтр по площадкам">
-          {SERVICES.map((info) => {
+          {[...SERVICES, { id: 'local' as ServiceId, name: 'Медиатека', color: '#a855f7' }].map((info) => {
             const on = filter[info.id]
             return (
               <button

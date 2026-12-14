@@ -4,6 +4,7 @@ import { invoke, isTauri } from '../lib/tauri'
 import {
   attachAudioToEqualizer,
   isAudioCapturedByEq,
+  registerPlaybackRateHandler,
   resumeEqualizerContext,
   useEqualizer,
   type EqMode,
@@ -34,7 +35,7 @@ export type EngineEvent = 'time' | 'state' | 'ended' | 'error' | 'loading' | 'bu
 type Listener = () => void
 type AudioLoad = { autoplay: boolean; ready: boolean; pendingSeek?: number | null }
 const SPOTIFY_START_TIMEOUT_MS = 25_000
-const CORS_STREAM_RE = /^(?:http:\/\/ytstream\.localhost\/|ytstream:\/\/)/i
+const CORS_STREAM_RE = /^(?:https?:\/\/(?:ytstream|asset)\.localhost\/|(?:ytstream|asset):\/\/)/i
 
 /** Owns the single <audio> element and the hls.js instance for the current stream. */
 class Engine {
@@ -48,6 +49,7 @@ class Engine {
   private baseVolume = 0.8
   private isMuted = false
   private rate = 1
+  private preservePitch = false
   private preFadeFactor = 1
   private fadingOut: { audio: HTMLAudioElement; hls: Hls | null; objectUrl: string | null; startVolume: number } | null = null
   private fadeTimer: ReturnType<typeof setInterval> | null = null
@@ -115,13 +117,28 @@ class Engine {
 
   constructor() {
     this.audio = this.createAudio()
+    registerPlaybackRateHandler((rate, preservePitch) => {
+      const clamped = Math.min(2, Math.max(0.25, Number.isFinite(rate) ? rate : 1))
+      const rounded = Math.round(clamped * 100) / 100
+      this.rate = rounded
+      this.preservePitch = Boolean(preservePitch)
+      this.applyPlaybackRate(this.audio)
+      this.emit('state')
+    })
   }
 
   private applyPlaybackRate(a: HTMLAudioElement) {
     a.defaultPlaybackRate = this.rate
     a.playbackRate = this.rate
     try {
-      ;(a as HTMLAudioElement & { preservesPitch?: boolean }).preservesPitch = true
+      const ext = a as HTMLAudioElement & {
+        preservesPitch?: boolean
+        mozPreservesPitch?: boolean
+        webkitPreservesPitch?: boolean
+      }
+      ext.preservesPitch = this.preservePitch
+      ext.mozPreservesPitch = this.preservePitch
+      ext.webkitPreservesPitch = this.preservePitch
     } catch {
       /* ignore */
     }
@@ -1272,10 +1289,20 @@ class Engine {
     return this.rate
   }
 
+  get preservesPitch(): boolean {
+    return this.preservePitch
+  }
+
   setPlaybackRate(nextRate: number) {
     const clamped = Math.min(2, Math.max(0.25, Number.isFinite(nextRate) ? nextRate : 1))
     const rounded = Math.round(clamped * 100) / 100
     this.rate = rounded
+    this.applyPlaybackRate(this.audio)
+    this.emit('state')
+  }
+
+  setPreservesPitch(preserve: boolean) {
+    this.preservePitch = Boolean(preserve)
     this.applyPlaybackRate(this.audio)
     this.emit('state')
   }

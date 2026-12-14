@@ -23,6 +23,7 @@ export function clearDeletedOwnKeys() {
 }
 
 export function isInLibrary(t: Track): boolean {
+  if (serviceOf(t) === 'local') return t.liked
   if (serviceOf(t) === 'youtube') return t.liked || useYtLocal.getState().isLikedLocal(t.key)
   if (serviceOf(t) === 'sc' || serviceOf(t) === 'spotify') return t.liked
   if (deletedOwnKeys.has(t.key)) return false
@@ -31,6 +32,7 @@ export function isInLibrary(t: Track): boolean {
 
 /** What the heart button says: VK's «Моя музыка», or SoundCloud/Spotify/YouTube likes. */
 export function likeLabel(t: Track, liked: boolean): string {
+  if (serviceOf(t) === 'local') return liked ? 'Убрать из избранного' : 'В избранное'
   if (serviceOf(t) === 'youtube') return liked ? 'Убрать из Понравившихся' : 'Нравится'
   if (serviceOf(t) === 'sc' || serviceOf(t) === 'spotify') return liked ? 'Убрать из лайков' : 'Нравится'
   return liked ? 'Удалить из Моей музыки' : 'Добавить в Мою музыку'
@@ -140,6 +142,12 @@ async function likeOnYouTube(t: Track) {
 /** Adds the track to "Моя музыка" or removes it (with an undo action); for SoundCloud/Spotify/YouTube, its like. */
 export async function toggleLibrary(t: Track | null | undefined): Promise<void> {
   if (!t) return
+  if (serviceOf(t) === 'local') {
+    const liked = !t.liked
+    markLiked(t.key, liked)
+    toast(liked ? 'Добавлено в избранное' : 'Убрано из избранного', liked ? 'added' : 'removed')
+    return
+  }
   if (serviceOf(t) === 'youtube') return likeOnYouTube(t)
   if (serviceOf(t) === 'sc') return likeOnSoundCloud(t)
   if (serviceOf(t) === 'spotify') return likeOnSpotify(t)

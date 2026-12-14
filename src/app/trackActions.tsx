@@ -70,6 +70,7 @@ export async function copyTrackLink(t: Pick<Track, 'ownerId' | 'id' | 'service' 
 
 /** «Поделиться треком»: a VK track goes to a friend; a SoundCloud/Spotify one has its link copied. */
 export function shareTrack(t: Track) {
+  if (serviceOf(t) === 'local') return copyTrackName(t)
   if (serviceOf(t) === 'vk') return useSheet.getState().open({ kind: 'send-track', track: t })
   void copyTrackLink(t).then(
     () => toast('Ссылка скопирована', 'info'),
@@ -129,6 +130,7 @@ export function trackMenuItems(track: Track, ctx: TrackMenuContext = {}): MenuIt
       { separator: true },
     )
   }
+  if (serviceOf(track) === 'local') return withExtra(items.concat(localTrackItems(track, liked)), ctx.extra)
   if (serviceOf(track) === 'sc') return withExtra(items.concat(scTrackItems(track, liked)), ctx.extra)
   if (serviceOf(track) === 'spotify') return withExtra(items.concat(spotifyTrackItems(track, liked)), ctx.extra)
   if (serviceOf(track) === 'youtube') return withExtra(items.concat(youtubeTrackItems(track, liked)), ctx.extra)
@@ -207,6 +209,33 @@ function openExternalUrl(url: string) {
     return
   }
   window.open(url, '_blank', 'noopener,noreferrer')
+}
+
+function localTrackItems(track: Track, liked: boolean): MenuItem[] {
+  return [
+    likeItem(track, liked),
+    albumItem(track),
+    { separator: true },
+    {
+      label: 'Скопировать название',
+      icon: <Copy {...ic} />,
+      onSelect: () => copyTrackName(track),
+    },
+    ...(track.localPath
+      ? [
+          {
+            label: 'Скопировать путь к файлу',
+            icon: <Copy {...ic} />,
+            onSelect: () => {
+              void navigator.clipboard.writeText(track.localPath!).then(
+                () => toast('Путь скопирован', 'info'),
+                () => toast('Не получилось скопировать', 'error'),
+              )
+            },
+          },
+        ]
+      : []),
+  ]
 }
 
 function youtubeTrackItems(track: Track, liked: boolean): MenuItem[] {

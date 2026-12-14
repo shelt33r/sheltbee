@@ -1,0 +1,343 @@
+.foldersBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: -6px 0 18px;
+}
+
+.folderChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  max-width: 340px;
+  height: 28px;
+  padding: 0 8px 0 10px;
+  border-radius: 999px;
+  background: var(--fill-4);
+  box-shadow: var(--mat-edge);
+  font: var(--t-footnote);
+  color: var(--label-2);
+}
+
+.folderChipText {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.folderRemove {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  color: var(--label-3);
+  transition: background-color var(--dur-1) var(--ease-out), color var(--dur-1) var(--ease-out);
+}
+
+.folderRemove:hover {
+  background: var(--fill-2);
+  color: var(--label);
+}
+
+.viewSwitch {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--fill-4);
+  box-shadow: var(--mat-edge);
+}
+
+.viewBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 7px;
+  font: 500 13px/16px var(--font);
+  color: var(--label-2);
+  transition: background-color var(--dur-1) var(--ease-out), color var(--dur-1) var(--ease-out);
+}
+
+.viewBtn:hover {
+  color: var(--label);
+}
+
+.viewBtn[data-active='true'] {
+  background: var(--fill-2);
+  color: var(--label);
+}
+
+/* Apple Music Album Grid */
+.albumGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(172px, 1fr));
+  gap: 24px 18px;
+}
+
+.albumCard {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.albumCoverWrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 12px;
+  overflow: hidden;
+  margin-bottom: 10px;
+  box-shadow: var(--shadow-1);
+}
+
+.albumCoverBtn {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+}
+
+.albumPlayBtn {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(20, 20, 24, 0.78);
+  backdrop-filter: blur(16px);
+  color: #fff;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity var(--dur-1) var(--ease-out), transform var(--dur-1) var(--ease-out), background-color var(--dur-1) var(--ease-out);
+}
+
+.albumCoverWrap:hover .albumPlayBtn,
+.albumPlayBtn:focus-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.albumPlayBtn:hover {
+  background: var(--accent);
+}
+
+.albumTitle {
+  text-align: left;
+  font: 600 14px/19px var(--font);
+  color: var(--label);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.albumTitle:hover {
+  color: var(--accent-text);
+}
+
+.albumSub {
+  font: var(--t-footnote);
+  color: var(--label-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Inline Album Detail */
+.backBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 12px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--fill-4);
+  font: 500 13px/16px var(--font);
+  color: var(--label-2);
+}
+
+.backBtn:hover {
+  background: var(--fill-3);
+  color: var(--label);
+}
+
+/* MusicBee Compact Table */
+.tableWrap {
+  border-radius: 12px;
+  background: rgba(28, 28, 30, 0.36);
+  box-shadow: var(--mat-edge);
+  overflow: hidden;
+}
+
+.tableHeader,
+.tableRow {
+  display: grid;
+  grid-template-columns: 38px minmax(180px, 2.2fr) minmax(120px, 1.4fr) minmax(120px, 1.4fr) 136px 64px 68px;
+  align-items: center;
+  gap: 10px;
+  padding: 0 12px;
+}
+
+.tableHeader {
+  height: 34px;
+  border-bottom: var(--hairline) solid var(--separator-soft);
+  background: rgba(22, 22, 24, 0.72);
+  font: var(--t-caption);
+  color: var(--label-3);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.sortBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font: inherit;
+  color: inherit;
+  text-transform: inherit;
+  letter-spacing: inherit;
+  text-align: left;
+  padding: 4px 0;
+}
+
+.sortBtn:hover,
+.sortBtn[data-active='true'] {
+  color: var(--label);
+}
+
+.tableRow {
+  height: 44px;
+  border-bottom: var(--hairline) solid rgba(255, 255, 255, 0.04);
+  transition: background-color var(--dur-1) var(--ease-out);
+  cursor: pointer;
+}
+
+.tableRow:last-child {
+  border-bottom: 0;
+}
+
+.tableRow:hover {
+  background: var(--fill-4);
+}
+
+.tableRow[data-current='true'] {
+  background: var(--accent-soft);
+}
+
+.cellIndex {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  font: var(--t-footnote);
+  color: var(--label-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.rowPlayBtn {
+  position: absolute;
+  inset: 0;
+  display: none;
+  place-items: center;
+  border-radius: 6px;
+  color: var(--label);
+}
+
+.tableRow:hover .cellIndexNum {
+  display: none;
+}
+
+.tableRow:hover .rowPlayBtn {
+  display: grid;
+}
+
+.cellTitle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.titleText {
+  font: 500 14px/18px var(--font);
+  color: var(--label);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tableRow[data-current='true'] .titleText {
+  color: var(--accent-text);
+}
+
+.cellText {
+  font: var(--t-callout);
+  color: var(--label-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.codecPill {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--fill-4);
+  font: 500 11px/16px 'JetBrains Mono Variable', monospace;
+  color: var(--label-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cellDuration {
+  text-align: right;
+  font: var(--t-footnote);
+  color: var(--label-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.cellActions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px;
+  opacity: 0;
+  transition: opacity var(--dur-1) var(--ease-out);
+}
+
+.tableRow:hover .cellActions,
+.tableRow:focus-within .cellActions {
+  opacity: 1;
+}
+
+.spin {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.scanningState {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 64px 20px;
+  color: var(--label-2);
+  font: var(--t-body);
+}

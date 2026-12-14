@@ -5,8 +5,10 @@ import { myTracksKey } from '../app/library'
 import { Carousel, EmptyState, PlaylistCard, Section, TrackListSkeleton } from '../components/cards'
 import { PageHeader } from '../components/PageHeader'
 import { TrackList } from '../components/TrackList'
+import { filterTracks } from '../lib/format'
 import { useAllPages, useDebounced } from '../lib/hooks'
 import { splitOwnFirst } from '../lib/search'
+import { useLocalLibrary } from '../local/store'
 import * as vk from '../vk/api'
 import { describeError } from '../vk/errors'
 import type { Playlist } from '../vk/models'
@@ -17,6 +19,8 @@ export function SearchPage({ q }: { q: string }) {
   const term = useDebounced(q.trim(), 300)
   const enabled = term.length > 1
   const me = vk.getMeId()
+  const localTracks = useLocalLibrary((x) => x.tracks)
+  const localMatches = useMemo(() => (enabled ? filterTracks(localTracks, term) : []), [localTracks, term, enabled])
   const library = useAllPages(myTracksKey(), (offset) => vk.getTracks(me, offset, 500), enabled)
   const tracks = useQuery({ queryKey: ['search-tracks', term], queryFn: () => vk.searchTracks(term, 0, 80), enabled })
   const { own, others } = useMemo(() => splitOwnFirst(library.items, tracks.data?.items ?? [], enabled ? term : ''), [library.items, tracks.data, term, enabled])
@@ -61,6 +65,11 @@ export function SearchPage({ q }: { q: string }) {
           action={own.length > OWN_PREVIEW ? { label: showAllOwn ? 'Свернуть' : `Все ${own.length}`, onClick: () => setAllOwnFor(showAllOwn ? null : term) } : undefined}
         >
           <TrackList tracks={showAllOwn ? own : own.slice(0, OWN_PREVIEW)} />
+        </Section>
+      )}
+      {localMatches.length > 0 && (
+        <Section title="В локальной медиатеке">
+          <TrackList tracks={localMatches} />
         </Section>
       )}
       {lists.data && lists.data.length > 0 && (

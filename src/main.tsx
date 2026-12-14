@@ -41,6 +41,7 @@ import { initYtSession } from './youtube/session'
 import { initExtensionBridge } from './onboarding/store'
 import { setCaptchaHandler } from './vk/api'
 import { startSpotifyBridge } from './spotify/runtime'
+import { useLocalLibrary } from './local/store'
 
 async function showMainWindow(toggle = false) {
   if (!isTauri()) return
@@ -98,6 +99,7 @@ async function boot() {
       </ErrorBoundary>
     </StrictMode>,
   )
+  void showMainWindow()
 
   void initSpotifySession()
   void initScSession()
@@ -106,6 +108,7 @@ async function boot() {
   void initSession()
   void initExtensionBridge()
   void initEqualizer()
+  void useLocalLibrary.getState().init()
   // protected SoundCloud tracks play only where the browser has Widevine or PlayReady; else they stay grey
   void probeDrm().then(setDrmAvailable)
   void showWhatsNew().catch(() => {})
@@ -152,7 +155,7 @@ async function boot() {
         return
       }
       const ready = svc === 'sc' ? useScSession.getState().phase === 'signed-in' : useSession.getState().phase === 'ready'
-      if (ready) openQuickSearch()
+      if (ready || useLocalLibrary.getState().tracks.length > 0) openQuickSearch()
       else void showMainWindow()
     },
   })

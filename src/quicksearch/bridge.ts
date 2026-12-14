@@ -19,6 +19,7 @@ import * as vk from '../vk/api'
 import type { Page } from '../vk/api'
 import { describeError } from '../vk/errors'
 import type { ServiceId, Track } from '../vk/models'
+import { useLocalLibrary } from '../local/store'
 import { searchYouTube } from '../youtube/api'
 import { useYtLocal } from '../youtube/localStore'
 import { useYtSession } from '../youtube/session'
@@ -198,10 +199,16 @@ function answer({ seq, q }: QuickQuery) {
   let ownPartial = false
   let global: Track[] | null = null
   let error: string | null = null
+  const localTracks = useLocalLibrary.getState().tracks
+  const mergeWithLocal = (items: Track[]): Track[] => {
+    if (!localTracks.length) return items
+    const seen = new Set(localTracks.map((t) => t.key))
+    return [...localTracks, ...items.filter((t) => !seen.has(t.key))]
+  }
   const publish = () => {
     if (reqId !== activeReq) return
     const sameAccount = service === useService.getState().current && account === searchAccount(service)
-    const found = sameAccount ? quickResults(own ?? [], global ?? [], term) : { own: [], others: [] }
+    const found = sameAccount ? quickResults(mergeWithLocal(own ?? []), global ?? [], term) : { own: [], others: [] }
     shown = sameAccount ? { q: term, service, account, ...found } : null
     const payload: QuickResults = {
       seq,
@@ -209,7 +216,7 @@ function answer({ seq, q }: QuickQuery) {
       others: found.others.map(toQuickTrack),
       service,
       ownPartial: (sameAccount && ownPartial) || undefined,
-      loading: sameAccount && (own === null || (global === null && error === null)),
+      loading: sameAccount && ((account !== null && own === null) || (account !== null && global === null && error === null)),
       error: sameAccount ? error : 'Аккаунт или площадка изменились. Повторите поиск.',
       accent: document.documentElement.style.getPropertyValue('--accent').trim() || null,
       playingKey: usePlayer.getState().current?.key ?? null,
@@ -224,7 +231,10 @@ function answer({ seq, q }: QuickQuery) {
   }
   if (account === null) {
     own = []
-    error = 'Войдите в аккаунт, чтобы искать музыку на этой площадке.'
+    global = []
+    if (!localTracks.length) {
+      error = 'Войдите в аккаунт, чтобы искать музыку на этой площадке.'
+    }
     return publish()
   }
   // the service picked in the main window is the one searched
@@ -276,11 +286,12 @@ function answer({ seq, q }: QuickQuery) {
 }
 
 function play({ key, next }: QuickPlay) {
-  if (!shown || shown.service !== useService.getState().current || shown.account === null || shown.account !== searchAccount(shown.service)) return
+  if (!shown || shown.service !== useService.getState().current || shown.account !== searchAccount(shown.service)) return
   const at = shown.own.findIndex((t) => t.key === key)
   const list = at >= 0 ? shown.own : shown.others
   const index = at >= 0 ? at : shown.others.findIndex((t) => t.key === key)
   if (index < 0 || !list[index].playable) return
+  if (shown.account === null && list[index].service !== 'local') return
   const p = usePlayer.getState()
   if (next) p.playNext([list[index]])
   else {
@@ -297,7 +308,8 @@ function play({ key, next }: QuickPlay) {
 /** The hotkey: show the panel over whatever is in front (or hide it if it already is). */
 export function openQuickSearch() {
   const service = useService.getState().current
-  if (searchAccount(service) === null) return
+  const hasLocal = useLocalLibrary.getState().tracks.length > 0
+  if (searchAccount(service) === null && !hasLocal) return
   void (service === 'youtube' ? ytOwnTracks() : service === 'spotify' ? spLikes() : service === 'sc' ? scLikes() : wholeLibrary()).catch(() => {})
   void invoke('search_open').catch(() => {})
 }

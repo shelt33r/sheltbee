@@ -22,19 +22,19 @@
         "minWidth": 960,
         "minHeight": 620,
         "decorations": false,
-        "visible": false,
+        "visible": true,
         "center": true,
         "backgroundColor": "#000000",
         "dragDropEnabled": false
       }
     ],
     "security": {
-      "csp": "default-src 'self'; img-src 'self' data: blob: https: http://asset.localhost asset:; media-src 'self' blob: data: http://asset.localhost asset: http://ytstream.localhost ytstream: http://127.0.0.1:* https://*.googlevideo.com https://*.vkuseraudio.ru https://*.vkuseraudio.net https://*.vkuseraudio.com https://*.okcdn.ru https://*.mycdn.me; connect-src 'self' blob: ipc: http://ipc.localhost http://ytstream.localhost ytstream: http://127.0.0.1:* https://*.googlevideo.com https://license.media-streaming.soundcloud.cloud wss://nos.lol wss://cdn.satellite.earth wss://0x-nostr-relay.fly.dev wss://nostr.chaima.info wss://nostr.christiansass.de wss://nostr.rblb.it wss://nostr.stakey.net wss://relay.bitmacro.cloud; style-src 'self' 'unsafe-inline'; font-src 'self' data:; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:",
+      "csp": "default-src 'self'; img-src 'self' data: blob: https: http://asset.localhost asset:; media-src 'self' blob: data: http://asset.localhost asset: http://ytstream.localhost ytstream: http://127.0.0.1:* https://*.googlevideo.com https://*.vkuseraudio.ru https://*.vkuseraudio.net https://*.vkuseraudio.com https://*.okcdn.ru https://*.mycdn.me; connect-src 'self' blob: ipc: http://ipc.localhost http://asset.localhost asset: http://ytstream.localhost ytstream: http://127.0.0.1:* https://*.googlevideo.com https://license.media-streaming.soundcloud.cloud wss://nos.lol wss://cdn.satellite.earth wss://0x-nostr-relay.fly.dev wss://nostr.chaima.info wss://nostr.christiansass.de wss://nostr.rblb.it wss://nostr.stakey.net wss://relay.bitmacro.cloud; style-src 'self' 'unsafe-inline'; font-src 'self' data:; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:",
       "devCsp": null,
       "assetProtocol": {
         "enable": true,
         "scope": [
-          "$APPDATA/wallpapers/**"
+          "**"
         ]
       }
     }
