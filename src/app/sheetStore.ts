@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import type { FeedbackKind } from '../lib/feedback'
+import type { SmartPlaylist } from '../local/smartPlaylists'
 import type { Playlist, Track } from '../vk/models'
 
 export type SheetRequest =
@@ -16,6 +17,8 @@ export type SheetRequest =
   | { kind: 'feedback'; defaultKind?: FeedbackKind }
   | { kind: 'notifications' }
   | { kind: 'sc-google-help' }
+  | { kind: 'local-tag-editor'; tracks: Track[] }
+  | { kind: 'smart-playlist-editor'; playlist?: SmartPlaylist }
   /** «Что нового»: release notes as a short list, with an optional action (e.g. «Обновить»). */
   | { kind: 'notes'; title: string; notes: string; action?: { label: string; run: () => void } }
 

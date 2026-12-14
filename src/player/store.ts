@@ -685,6 +685,9 @@ export const usePlayer = create<PlayerState>((set, get) => {
     if (!heard.recorded && heardEnough(heard.seconds, duration)) {
       heard.recorded = true
       addToHistory(cur)
+      if (serviceOf(cur) === 'local') {
+        void import('../local/store').then((m) => m.useLocalLibrary.getState().incrementPlayCount(cur.key))
+      }
     }
     const crossfade = useSettings.getState().crossfade ?? 0
     const realDur = engine.duration

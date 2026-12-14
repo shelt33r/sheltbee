@@ -38,6 +38,8 @@ const COMMANDS: &[&str] = &[
     "extension_bridge_pair_cancel",
     "yt_status",
     "yt_logout",
+    "yt_login",
+    "yt_login_cancel",
     "yt_home",
     "yt_search",
     "yt_section",
@@ -77,6 +79,10 @@ const COMMANDS: &[&str] = &[
     "local_load_library",
     "scan_local_folders",
     "get_local_track_lyrics",
+    "local_read_embedded_lyrics",
+    "update_local_track_tags",
+    "local_set_track_rating",
+    "local_increment_play_count",
 ];
 
 fn main() {

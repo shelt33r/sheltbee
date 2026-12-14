@@ -78,6 +78,8 @@
     "allow-extension-bridge-pair-cancel",
     "allow-yt-status",
     "allow-yt-logout",
+    "allow-yt-login",
+    "allow-yt-login-cancel",
     "allow-yt-home",
     "allow-yt-search",
     "allow-yt-section",
@@ -110,6 +112,10 @@
     "allow-local-save-config",
     "allow-local-load-library",
     "allow-scan-local-folders",
-    "allow-get-local-track-lyrics"
+    "allow-get-local-track-lyrics",
+    "allow-local-read-embedded-lyrics",
+    "allow-update-local-track-tags",
+    "allow-local-set-track-rating",
+    "allow-local-increment-play-count"
   ]
 }

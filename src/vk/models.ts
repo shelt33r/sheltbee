@@ -58,6 +58,9 @@ export interface Track {
   trackNumber?: number
   bitrate?: number
   codec?: string
+  rating?: number
+  playCount?: number
+  addedAt?: number
 }
 
 export interface Playlist {

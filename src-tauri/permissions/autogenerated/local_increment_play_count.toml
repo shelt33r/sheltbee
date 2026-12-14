@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-local-increment-play-count"
+description = "Enables the local_increment_play_count command without any pre-configured scope."
+commands.allow = ["local_increment_play_count"]
+
+[[permission]]
+identifier = "deny-local-increment-play-count"
+description = "Denies the local_increment_play_count command without any pre-configured scope."
+commands.deny = ["local_increment_play_count"]

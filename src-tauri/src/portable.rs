@@ -45,6 +45,20 @@ pub fn local_library_path() -> Result<PathBuf, String> {
     Ok(data_dir()?.join("local_library.json"))
 }
 
+pub fn youtube_cookies_path() -> Result<PathBuf, String> {
+    Ok(data_dir()?.join("youtube_cookies.json"))
+}
+
+pub fn youtube_profile_path() -> Result<PathBuf, String> {
+    Ok(data_dir()?.join("youtube_profile.json"))
+}
+
+pub fn youtube_webview_dir() -> Result<PathBuf, String> {
+    let dir = data_dir()?.join("yt-webview");
+    std::fs::create_dir_all(&dir).map_err(|e| format!("cannot create yt-webview dir: {e}"))?;
+    Ok(dir)
+}
+
 /// Strips Windows `\\?\` and `\\?\UNC\` verbatim prefixes so `convertFileSrc` / WebView2 load cleanly.
 pub fn clean_path(path: &Path) -> String {
     let s = path.to_string_lossy();

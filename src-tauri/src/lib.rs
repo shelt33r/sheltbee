@@ -461,6 +461,8 @@ pub fn run() {
             extension_bridge::extension_bridge_pair_cancel,
             youtube::yt_status,
             youtube::yt_logout,
+            youtube::login::yt_login,
+            youtube::login::yt_login_cancel,
             youtube::yt_home,
             youtube::yt_search,
             youtube::yt_section,
@@ -500,6 +502,10 @@ pub fn run() {
             local_library::local_load_library,
             local_library::scan_local_folders,
             local_library::get_local_track_lyrics,
+            local_library::local_read_embedded_lyrics,
+            local_library::update_local_track_tags,
+            local_library::local_set_track_rating,
+            local_library::local_increment_play_count,
         ])
         .on_window_event(|window, event| match event {
             WindowEvent::CloseRequested { api, .. } => match window.label() {

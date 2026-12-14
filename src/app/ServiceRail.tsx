@@ -30,9 +30,13 @@ export function ServiceRail() {
           const out =
             (info.id === 'vk' && vkPhase === 'none') ||
             (info.id === 'sc' && scPhase === 'signed-out') ||
-            (info.id === 'spotify' && spPhase === 'signed-out' && !spBrowserConnected) ||
-            (info.id === 'youtube' && ytPhase === 'signed-out')
-          const title = out ? `${info.name} — войти` : info.name
+            (info.id === 'spotify' && spPhase === 'signed-out' && !spBrowserConnected)
+          const title =
+            info.id === 'youtube' && ytPhase === 'signed-out'
+              ? 'YouTube (гостевой режим)'
+              : out
+                ? `${info.name} — войти`
+                : info.name
           return (
             <button
               key={info.id}

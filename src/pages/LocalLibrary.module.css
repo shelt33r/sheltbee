@@ -180,7 +180,7 @@
 .tableHeader,
 .tableRow {
   display: grid;
-  grid-template-columns: 38px minmax(180px, 2.2fr) minmax(120px, 1.4fr) minmax(120px, 1.4fr) 136px 64px 68px;
+  grid-template-columns: 38px minmax(170px, 2fr) minmax(110px, 1.3fr) minmax(110px, 1.3fr) 128px 96px 60px 68px;
   align-items: center;
   gap: 10px;
   padding: 0 12px;
@@ -230,6 +230,123 @@
 
 .tableRow[data-current='true'] {
   background: var(--accent-soft);
+}
+
+.tableRow[data-selected='true'] {
+  background: color-mix(in oklab, var(--accent) 18%, rgba(255, 255, 255, 0.05));
+}
+
+.cellRating {
+  display: flex;
+  align-items: center;
+}
+
+.selectionBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 14px;
+  margin-bottom: 10px;
+  border-radius: 12px;
+  background: color-mix(in oklab, var(--accent) 16%, rgba(28, 28, 32, 0.9));
+  box-shadow: var(--mat-edge);
+  font: 500 13px/18px var(--font);
+  color: var(--label);
+}
+
+.selectionActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.smartSection {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.smartHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.smartLead {
+  font: var(--t-callout);
+  color: var(--label-2);
+}
+
+.smartGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 14px;
+}
+
+.smartCard {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  padding: 14px;
+  border-radius: 16px;
+  background: rgba(28, 28, 32, 0.56);
+  box-shadow: var(--mat-edge);
+  cursor: pointer;
+  transition: background-color var(--dur-1) var(--ease-out), transform var(--dur-1) var(--ease-out);
+}
+
+.smartCard:hover {
+  background: rgba(38, 38, 44, 0.72);
+  transform: translateY(-1px);
+}
+
+.smartCardTop {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.smartCardMeta {
+  min-width: 0;
+}
+
+.smartCardTitle {
+  font: 600 15px/20px var(--font);
+  color: var(--label);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.smartCardSub {
+  font: var(--t-footnote);
+  color: var(--label-2);
+}
+
+.ruleChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.ruleChip {
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--fill-4);
+  font: 500 11.5px/15px var(--font);
+  color: var(--label-2);
+}
+
+.smartCardActions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: auto;
 }
 
 .cellIndex {

@@ -43,6 +43,8 @@ import { YouTubeVideoStage } from '../youtube/YouTubeVideoStage'
 import { CoverViewer } from './CoverViewer'
 import { findLyrics } from './lyrics'
 import { AlbumAddButton, HeartButton, SoundCloudTrackLink } from '../components/TrackButtons'
+import { StarRating } from '../components/StarRating'
+import { useLocalLibrary } from '../local/store'
 import s from './NowPlaying.module.css'
 import { artistRoute, useRouter } from './router'
 import { WindowControls } from './Titlebar'
@@ -581,6 +583,18 @@ export function NowPlaying() {
                     <IconMore size={18} />
                   </IconButton>
                 </div>
+                {serviceOf(current) === 'local' && (
+                  <div className={s.localMetaRow}>
+                    <StarRating
+                      value={current.rating ?? 0}
+                      onChange={(r) => void useLocalLibrary.getState().setRating(current.key, r)}
+                      size={15}
+                    />
+                    {(current.playCount ?? 0) > 0 && (
+                      <span className={s.playCountBadge}>Прослушиваний: {current.playCount}</span>
+                    )}
+                  </div>
+                )}
 
                 <BigScrubber compact={isVideoTheater} />
 

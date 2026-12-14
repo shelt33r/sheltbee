@@ -158,17 +158,10 @@ describe('ExtensionOnboardingModal & multi-platform bridge store', () => {
     }
   })
 
-  test('closing modal without checking dontShowAgain does not suppress future startup prompts, checking it does', () => {
+  test('shouldAutoShowBridgePrompt never auto-pops intrusive extension modal on startup', () => {
     useExtensionBridge.getState().closeModal()
     expect(useExtensionBridge.getState().modalOpen).toBe(false)
-    expect(useExtensionBridge.getState().dontShowAgain).toBe(false)
-    expect(shouldAutoShowBridgePrompt({ dontShowAgain: false, extensionConnected: false, ytSignedIn: false, isDemo: false })).toBe(true)
-
-    useExtensionBridge.getState().openModal()
-    useExtensionBridge.getState().setDontShowAgain(true)
-    useExtensionBridge.getState().closeModal()
-    expect(useExtensionBridge.getState().modalOpen).toBe(false)
-    expect(useExtensionBridge.getState().dontShowAgain).toBe(true)
+    expect(shouldAutoShowBridgePrompt({ dontShowAgain: false, extensionConnected: false, ytSignedIn: false, isDemo: false })).toBe(false)
     expect(shouldAutoShowBridgePrompt({ dontShowAgain: true, extensionConnected: false, ytSignedIn: false, isDemo: false })).toBe(false)
     expect(shouldAutoShowBridgePrompt({ dontShowAgain: false, extensionConnected: true, ytSignedIn: false, isDemo: false })).toBe(false)
     expect(shouldAutoShowBridgePrompt({ dontShowAgain: false, extensionConnected: false, ytSignedIn: true, isDemo: false })).toBe(false)

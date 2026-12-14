@@ -560,18 +560,72 @@ fn clear_cookies_for_account(account_base: &str) {
     }
 }
 
+fn load_cookies_portable() -> Option<Vec<YtStoredCookie>> {
+    let path = crate::portable::youtube_cookies_path().ok()?;
+    if !path.is_file() {
+        return None;
+    }
+    let raw = std::fs::read_to_string(&path).ok()?;
+    let parsed: Vec<YtStoredCookie> = serde_json::from_str(&raw).ok()?;
+    (!parsed.is_empty()).then_some(parsed)
+}
+
+fn save_cookies_portable(cookies: &[YtStoredCookie]) -> Result<(), String> {
+    let path = crate::portable::youtube_cookies_path()?;
+    let compacted = compact_cookies_for_storage(cookies);
+    let bytes = serde_json::to_vec_pretty(&compacted).map_err(|e| e.to_string())?;
+    crate::portable::write_atomic(&path, &bytes)
+}
+
+fn clear_cookies_portable() {
+    if let Ok(path) = crate::portable::youtube_cookies_path() {
+        if path.is_file() {
+            let _ = std::fs::remove_file(&path);
+        }
+    }
+}
+
+fn load_profile_portable() -> Option<YtUser> {
+    let path = crate::portable::youtube_profile_path().ok()?;
+    if !path.is_file() {
+        return None;
+    }
+    let raw = std::fs::read_to_string(&path).ok()?;
+    serde_json::from_str::<YtUser>(&raw).ok()
+}
+
+fn save_profile_portable(user: &YtUser) -> Result<(), String> {
+    let path = crate::portable::youtube_profile_path()?;
+    let bytes = serde_json::to_vec_pretty(user).map_err(|e| e.to_string())?;
+    crate::portable::write_atomic(&path, &bytes)
+}
+
+fn clear_profile_portable() {
+    if let Ok(path) = crate::portable::youtube_profile_path() {
+        if path.is_file() {
+            let _ = std::fs::remove_file(&path);
+        }
+    }
+}
+
 #[cfg(windows)]
 pub fn load_cookies() -> Option<Vec<YtStoredCookie>> {
-    load_cookies_for_account(KEYRING_ACCOUNT)
+    if let Some(cookies) = load_cookies_portable() {
+        return Some(cookies);
+    }
+    let legacy = load_cookies_for_account(KEYRING_ACCOUNT)?;
+    let _ = save_cookies_portable(&legacy);
+    Some(legacy)
 }
 
 #[cfg(windows)]
 pub fn save_cookies(cookies: &[YtStoredCookie]) -> Result<(), String> {
-    save_cookies_for_account(KEYRING_ACCOUNT, cookies)
+    save_cookies_portable(cookies)
 }
 
 #[cfg(windows)]
 pub fn clear_cookies() {
+    clear_cookies_portable();
     clear_cookies_for_account(KEYRING_ACCOUNT);
     clear_profile();
 }
@@ -611,16 +665,22 @@ fn save_profile_for_account(account: &str, user: &YtUser) -> Result<(), String> 
 
 #[cfg(windows)]
 pub fn load_profile() -> Option<YtUser> {
-    load_profile_for_account(KEYRING_PROFILE_ACCOUNT)
+    if let Some(profile) = load_profile_portable() {
+        return Some(profile);
+    }
+    let legacy = load_profile_for_account(KEYRING_PROFILE_ACCOUNT)?;
+    let _ = save_profile_portable(&legacy);
+    Some(legacy)
 }
 
 #[cfg(windows)]
 pub fn save_profile(user: &YtUser) {
-    let _ = save_profile_for_account(KEYRING_PROFILE_ACCOUNT, user);
+    let _ = save_profile_portable(user);
 }
 
 #[cfg(windows)]
 pub fn clear_profile() {
+    clear_profile_portable();
     let _kr = crate::KEYRING_IO_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     if let Ok(entry) = keyring::Entry::new(KEYRING_SERVICE, KEYRING_PROFILE_ACCOUNT) {
         let _ = entry.delete_credential();
@@ -629,27 +689,34 @@ pub fn clear_profile() {
 
 #[cfg(not(windows))]
 pub fn load_cookies() -> Option<Vec<YtStoredCookie>> {
-    None
+    load_cookies_portable()
 }
 
 #[cfg(not(windows))]
-pub fn save_cookies(_cookies: &[YtStoredCookie]) -> Result<(), String> {
-    Ok(())
+pub fn save_cookies(cookies: &[YtStoredCookie]) -> Result<(), String> {
+    save_cookies_portable(cookies)
 }
 
 #[cfg(not(windows))]
-pub fn clear_cookies() {}
+pub fn clear_cookies() {
+    clear_cookies_portable();
+    clear_profile();
+}
 
 #[cfg(not(windows))]
 pub fn load_profile() -> Option<YtUser> {
-    None
+    load_profile_portable()
 }
 
 #[cfg(not(windows))]
-pub fn save_profile(_user: &YtUser) {}
+pub fn save_profile(user: &YtUser) {
+    let _ = save_profile_portable(user);
+}
 
 #[cfg(not(windows))]
-pub fn clear_profile() {}
+pub fn clear_profile() {
+    clear_profile_portable();
+}
 
 #[cfg(test)]
 mod tests {

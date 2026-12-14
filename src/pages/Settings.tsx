@@ -221,23 +221,17 @@ function SpotifyAccount() {
 function YouTubeAccount() {
   const yt = useYtSession()
   const select = useService((x) => x.select)
-  const pairing = useExtensionBridge((x) => x.pairing)
-  const bridgeError = useExtensionBridge((x) => x.error)
-  const ytOutcome = useExtensionBridge((x) => x.outcomes.youtube)
   const signedIn = yt.phase === 'signed-in'
   const checking = yt.phase === 'checking'
   const user = yt.user
-  const errText = !signedIn ? bridgeError || (ytOutcome?.status === 'error' ? ytOutcome.error : null) : null
 
-  let status = 'Не подключён'
+  let status = 'Без аккаунта · поиск и воспроизведение доступны'
   if (signedIn) {
     status = [user?.name || 'Подключён', user?.handle].filter(Boolean).join(' · ')
-  } else if (errText) {
-    status = errText
-  } else if (pairing) {
-    status = 'Ожидаем подтверждение в браузере…'
-  } else if (ytOutcome?.status === 'not-signed-in') {
-    status = 'В браузере не выполнен вход в YouTube'
+  } else if (yt.error) {
+    status = yt.error
+  } else if (yt.loginOpen) {
+    status = 'Ожидаем вход в окне YouTube…'
   } else if (checking) {
     status = 'Проверка подключения…'
   }
@@ -247,7 +241,7 @@ function YouTubeAccount() {
       service="youtube"
       avatar={signedIn ? user?.avatar : undefined}
       status={status}
-      statusRole={errText ? 'alert' : checking || pairing ? 'status' : undefined}
+      statusRole={yt.error && !signedIn ? 'alert' : checking || yt.loginOpen ? 'status' : undefined}
     >
       {signedIn ? (
         <>
@@ -258,15 +252,15 @@ function YouTubeAccount() {
             Выйти
           </Button>
         </>
-      ) : pairing ? (
-        <Button onClick={() => void useExtensionBridge.getState().cancelPairing()}>Отменить</Button>
+      ) : yt.loginOpen ? (
+        <Button onClick={() => void yt.cancelLogin()}>Отменить</Button>
       ) : (
         <Button
           variant="primary"
           disabled={checking}
-          onClick={() => void useExtensionBridge.getState().signInYouTube()}
+          onClick={() => void yt.login()}
         >
-          Войти
+          Войти в YouTube
         </Button>
       )}
     </AccountRow>
@@ -277,7 +271,7 @@ function BridgeSyncRow() {
   const pairing = useExtensionBridge((x) => x.pairing)
   const { openWebStore, syncFromBrowser, cancelPairing } = useExtensionBridge.getState()
   return (
-    <Row title="Alcyrel Мост" sub="Быстрый вход из браузера">
+    <Row title="Alcyrel Мост" sub="Опциональная синхронизация куки из браузера">
       <div className={s.rowButtons}>
         <Button onClick={() => void openWebStore()}>
           <Puzzle size={14} /> Установить
@@ -476,7 +470,7 @@ export function SettingsPage() {
               <SpotifyAccount />
               <YouTubeAccount />
             </Group>
-            <Group title="Расширение">
+            <Group title="Дополнительно · Расширение браузера">
               <BridgeSyncRow />
             </Group>
           </>

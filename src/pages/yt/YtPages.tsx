@@ -1,5 +1,5 @@
 import { useInfiniteQuery } from '@tanstack/react-query'
-import { Bell, Check, Puzzle, RefreshCw, Shuffle, SlidersHorizontal, X } from 'lucide-react'
+import { Bell, Check, LogIn, RefreshCw, Shuffle, SlidersHorizontal, X } from 'lucide-react'
 import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useChrome } from '../../app/chrome'
 import { useRouter } from '../../app/router'
@@ -12,8 +12,6 @@ import { IconPlay } from '../../components/Icons'
 import { PageHeader } from '../../components/PageHeader'
 import { ServiceLogo } from '../../components/ServiceLogo'
 import { ServiceSignIn } from '../../components/ServiceSignIn'
-import signInCss from '../../components/ServiceSignIn.module.css'
-import { useExtensionBridge } from '../../onboarding/store'
 import { usePlayer } from '../../player/store'
 import type { Playlist, Track } from '../../vk/models'
 import {
@@ -183,71 +181,38 @@ export function YtGate({ children }: { children: ReactNode }) {
 }
 
 export function YtSignIn({ checking = false }: { checking?: boolean }) {
-  const pairing = useExtensionBridge((x) => x.pairing)
-  const error = useExtensionBridge((x) => x.error)
-  const ytOutcome = useExtensionBridge((x) => x.outcomes.youtube)
-  const { signInYouTube, cancelPairing, openWebStore } = useExtensionBridge.getState()
-  const [slowCheck, setSlowCheck] = useState(false)
-
-  useEffect(() => {
-    if (!checking) {
-      setSlowCheck(false)
-      return
-    }
-    const timer = window.setTimeout(() => setSlowCheck(true), 6000)
-    return () => window.clearTimeout(timer)
-  }, [checking])
+  const loginOpen = useYtSession((x) => x.loginOpen)
+  const error = useYtSession((x) => x.error)
+  const { login, cancelLogin } = useYtSession.getState()
 
   if (checking) {
     return (
       <ServiceSignIn service="youtube">
-        {pairing ? (
-          <>
-            <p role="status">
-              <Spinner size={15} /> Подтвердите вход в открывшейся вкладке браузера
-            </p>
-            <Button onClick={() => void cancelPairing()}>Отменить</Button>
-          </>
-        ) : (
-          <>
-            <p role="status">
-              <Spinner size={15} />{' '}
-              {slowCheck ? 'Синхронизируем сессию с Alcyrel Мост…' : 'Проверяем подключение YouTube…'}
-            </p>
-            {slowCheck && (
-              <Button onClick={() => void signInYouTube()}>
-                Войти через браузер
-              </Button>
-            )}
-          </>
-        )}
+        <p role="status">
+          <Spinner size={15} /> Проверяем подключение YouTube…
+        </p>
       </ServiceSignIn>
     )
   }
 
-  const errText = error || (ytOutcome?.status === 'error' ? ytOutcome.error : null)
-  const notSignedInHint = !errText && ytOutcome?.status === 'not-signed-in'
-
   return (
     <ServiceSignIn service="youtube">
-      {pairing ? (
+      {loginOpen ? (
         <>
           <p role="status">
-            <Spinner size={15} /> Подтвердите вход в открывшейся вкладке браузера
+            <Spinner size={15} /> Завершите вход в открывшемся окне YouTube
           </p>
-          <Button onClick={() => void cancelPairing()}>Отменить</Button>
+          <Button onClick={() => void cancelLogin()}>Отменить</Button>
         </>
       ) : (
         <>
-          <Button variant="primary" size="lg" onClick={() => void signInYouTube()}>
-            Войти через браузер
+          <Button variant="primary" size="lg" onClick={() => void login()}>
+            Войти в YouTube
           </Button>
-          <button type="button" className={signInCss.helpLink} onClick={() => void openWebStore()}>
-            <Puzzle size={15} strokeWidth={2} />
-            <span>Установить расширение</span>
-          </button>
-          {notSignedInHint && <p role="status">Сначала войдите на youtube.com в браузере</p>}
-          {errText && <p role="alert">{errText}</p>}
+          <p className={s.signInLead}>
+            Личные подписки, плейлисты и история аккаунта доступны после входа. Поиск и воспроизведение работают и без аккаунта.
+          </p>
+          {error && <p role="alert">{error}</p>}
         </>
       )}
     </ServiceSignIn>
@@ -266,9 +231,11 @@ function YtHomeBody() {
   }>({ id: 'music', label: 'Музыка' })
 
   const ytUser = useYtSession((x) => x.user)
+  const ytPhase = useYtSession((x) => x.phase)
+  const loginOpen = useYtSession((x) => x.loginOpen)
 
   const q = useInfiniteQuery({
-    queryKey: ['yt-home', ytUser?.channelId ?? 'signed-in', selectedChip.id, selectedChip.continuation ?? ''],
+    queryKey: ['yt-home', ytPhase, ytUser?.channelId ?? 'guest', selectedChip.id, selectedChip.continuation ?? ''],
     initialPageParam: undefined as string | undefined,
     queryFn: ({ pageParam }) =>
       getHomeFeed({
@@ -316,23 +283,38 @@ function YtHomeBody() {
 
   return (
     <div className={s.page}>
-      <div className={s.chipsBar} role="tablist" aria-label="Категории YouTube">
-        {chips.map((chip) => {
-          const active = chip.id === selectedChip.id
-          return (
-            <button
-              key={chip.id}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              className={s.chip}
-              data-active={active || undefined}
-              onClick={() => pickChip(chip)}
-            >
-              {chip.label}
-            </button>
-          )
-        })}
+      <div className={s.homeTopRow}>
+        <div className={s.chipsBar} role="tablist" aria-label="Категории YouTube">
+          {chips.map((chip) => {
+            const active = chip.id === selectedChip.id
+            return (
+              <button
+                key={chip.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                className={s.chip}
+                data-active={active || undefined}
+                onClick={() => pickChip(chip)}
+              >
+                {chip.label}
+              </button>
+            )
+          })}
+        </div>
+        {ytPhase === 'signed-out' && (
+          <div className={s.homeLoginWrap}>
+            {loginOpen ? (
+              <Button onClick={() => void useYtSession.getState().cancelLogin()}>
+                <Spinner size={13} /> Отменить
+              </Button>
+            ) : (
+              <Button onClick={() => void useYtSession.getState().login()}>
+                <LogIn size={14} strokeWidth={2.1} /> Войти в YouTube
+              </Button>
+            )}
+          </div>
+        )}
       </div>
 
       {q.isLoading && (
@@ -379,11 +361,7 @@ function YtHomeBody() {
 }
 
 export function YtHome() {
-  return (
-    <YtGate>
-      <YtHomeBody />
-    </YtGate>
-  )
+  return <YtHomeBody />
 }
 
 const SEARCH_FILTER_GROUPS: {
@@ -639,11 +617,7 @@ function YtSearchPageBody({ q: query }: { q: string }) {
 }
 
 export function YtSearchPage(props: { q: string }) {
-  return (
-    <YtGate>
-      <YtSearchPageBody {...props} />
-    </YtGate>
-  )
+  return <YtSearchPageBody {...props} />
 }
 
 function YtYouPageBody({ tab }: { tab: YtYouTab }) {
@@ -844,11 +818,15 @@ function YtYouPageBody({ tab }: { tab: YtYouTab }) {
 }
 
 export function YtYouPage(props: { tab: YtYouTab }) {
-  return (
-    <YtGate>
-      <YtYouPageBody {...props} />
-    </YtGate>
-  )
+  const requiresAuth = props.tab === 'channel' || props.tab === 'playlists' || props.tab === 'your-videos'
+  if (requiresAuth) {
+    return (
+      <YtGate>
+        <YtYouPageBody {...props} />
+      </YtGate>
+    )
+  }
+  return <YtYouPageBody {...props} />
 }
 
 function YtEntityPageBody({
@@ -924,6 +902,10 @@ function YtEntityPageBody({
 
   const toggleSubscribe = async () => {
     if (subBusy || kind !== 'channel-detail') return
+    if (useYtSession.getState().phase !== 'signed-in') {
+      toast('Войдите в YouTube, чтобы подписываться на каналы', 'info')
+      return
+    }
     const next = !isSubscribed
     setSubBusy(true)
     try {
@@ -1112,9 +1094,5 @@ export function YtEntityPage(props: {
   id: string
   fallbackTitle?: string
 }) {
-  return (
-    <YtGate>
-      <YtEntityPageBody {...props} />
-    </YtGate>
-  )
+  return <YtEntityPageBody {...props} />
 }

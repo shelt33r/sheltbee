@@ -2,6 +2,7 @@
 //! Works both signed-in (via `Alcyrel Мост` cookies + `SAPISIDHASH`) and in clean guest mode.
 
 pub mod auth;
+pub mod login;
 pub mod parser;
 pub mod stream_server;
 
@@ -413,6 +414,22 @@ pub async fn apply_extension_cookies(
     app: &AppHandle,
     raw_cookies: &[Value],
 ) -> Result<Option<YtUser>, String> {
+    apply_cookies_with_source(app, raw_cookies, "Alcyrel bridge", true).await
+}
+
+pub async fn apply_inapp_cookies(
+    app: &AppHandle,
+    raw_cookies: &[Value],
+) -> Result<Option<YtUser>, String> {
+    apply_cookies_with_source(app, raw_cookies, "in-app WebView2", false).await
+}
+
+async fn apply_cookies_with_source(
+    app: &AppHandle,
+    raw_cookies: &[Value],
+    source: &str,
+    clear_bridge_sync: bool,
+) -> Result<Option<YtUser>, String> {
     let Some(validated) = auth::validate_youtube_cookies(raw_cookies, now_secs()) else {
         return Ok(None);
     };
@@ -435,12 +452,14 @@ pub async fn apply_extension_cookies(
     let gen = st.set_checking(compacted.clone(), Some(user.clone()));
     auth::save_cookies(&compacted).map_err(|err| {
         crate::journal::write("youtube", &format!("failed to persist YouTube session: {err}"));
-        "Не удалось сохранить вход YouTube в защищённом хранилище Windows.".to_string()
+        "Не удалось сохранить вход YouTube в папке data/.".to_string()
     })?;
     auth::save_profile(&user);
     st.commit_signed_in(gen, compacted, user.clone());
-    crate::extension_bridge::clear_youtube_needs_sync(app);
-    crate::journal::write("youtube", "connected YouTube account via Alcyrel bridge");
+    if clear_bridge_sync {
+        crate::extension_bridge::clear_youtube_needs_sync(app);
+    }
+    crate::journal::write("youtube", &format!("connected YouTube account via {source}"));
     emit_status(app);
     Ok(Some(user))
 }

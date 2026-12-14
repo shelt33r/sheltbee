@@ -173,6 +173,17 @@
 .roundBtn:hover {
   background: rgba(255, 255, 255, 0.24);
 }
+.localMetaRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: -10px;
+}
+.playCountBadge {
+  font: 500 12px/16px var(--font);
+  color: rgba(235, 235, 245, 0.52);
+  font-variant-numeric: tabular-nums;
+}
 .times {
   display: flex;
   justify-content: space-between;

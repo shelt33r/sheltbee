@@ -1,4 +1,4 @@
-import { Clock3, Copy, Disc3, ExternalLink, Heart, ListEnd, ListPlus, ListX, Mic2, Plus, Radio, Send, SquarePlus, Trash2 } from 'lucide-react'
+import { Clock3, Copy, Disc3, ExternalLink, Heart, ListEnd, ListPlus, ListX, Mic2, Plus, Radio, Send, SquarePlus, Tag, Trash2 } from 'lucide-react'
 import type { MouseEvent } from 'react'
 import { albumMenuItems } from '../albums/addMenu'
 import { IconPlay } from '../components/Icons'
@@ -215,6 +215,12 @@ function localTrackItems(track: Track, liked: boolean): MenuItem[] {
   return [
     likeItem(track, liked),
     albumItem(track),
+    {
+      label: 'Свойства / Редактировать теги',
+      icon: <Tag {...ic} />,
+      disabled: !track.localPath,
+      onSelect: () => useSheet.getState().open({ kind: 'local-tag-editor', tracks: [track] }),
+    },
     { separator: true },
     {
       label: 'Скопировать название',

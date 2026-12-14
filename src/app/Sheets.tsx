@@ -20,6 +20,8 @@ import { toast } from './toast'
 import { addTracksToPlaylist, copyTrackLink, myPlaylistsKey } from './trackActions'
 import { splitNotes } from '../lib/whatsNew'
 import { AlbumJoinBody, AlbumNameForm, AlbumShareBody } from '../albums/AlbumSheets'
+import { SmartPlaylistEditorBody } from '../local/SmartPlaylistModal'
+import { TagEditorBody } from '../local/TagEditorModal'
 
 function PlaylistForm({ req }: { req: Extract<SheetRequest, { kind: 'playlist-create' | 'playlist-edit' }> }) {
   const editing = req.kind === 'playlist-edit' ? req.playlist : null
@@ -735,7 +737,13 @@ export function Sheets() {
             aria-labelledby={titleId}
             aria-label={titleId ? undefined : 'Диалог'}
             tabIndex={-1}
-            className={sheet.kind === 'notifications' ? `${s.sheet} ${s.sheetWide}` : s.sheet}
+            className={
+              sheet.kind === 'notifications' ||
+              sheet.kind === 'local-tag-editor' ||
+              sheet.kind === 'smart-playlist-editor'
+                ? `${s.sheet} ${s.sheetWide}`
+                : s.sheet
+            }
             initial={reduced ? { opacity: 0 } : { y: 16, scale: 0.98, opacity: 0 }}
             animate={reduced ? { opacity: 1 } : { y: 0, scale: 1, opacity: 1 }}
             exit={reduced ? { opacity: 0 } : { y: 8, scale: 0.99, opacity: 0 }}
@@ -765,6 +773,10 @@ export function Sheets() {
                 <NotificationsBody />
               ) : sheet.kind === 'sc-google-help' ? (
                 <ScGoogleHelpBody />
+              ) : sheet.kind === 'local-tag-editor' ? (
+                <TagEditorBody req={sheet} />
+              ) : sheet.kind === 'smart-playlist-editor' ? (
+                <SmartPlaylistEditorBody req={sheet} />
               ) : (
                 <PlaylistForm req={sheet} />
               )}

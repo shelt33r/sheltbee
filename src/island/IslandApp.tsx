@@ -154,7 +154,7 @@ function Expanded({ st, accent, locked, moved, waveColor, visible }: { st: Playe
       }}
     >
       <div className={s.top}>
-        <button type="button" aria-label="Открыть SheltBee" onClick={() => send({ type: 'showWindow' })}>
+        <button type="button" className={s.artBtn} aria-label="Открыть SheltBee" onClick={() => send({ type: 'showWindow' })}>
           <Artwork src={t.coverLarge ?? t.cover} size={56} radius={13} seed={t.key} />
         </button>
         <div style={{ minWidth: 0 }}>
@@ -201,7 +201,6 @@ function Expanded({ st, accent, locked, moved, waveColor, visible }: { st: Playe
           >
             {t.liked ? <IconCheck size={16} /> : <IconPlus size={16} />}
           </IconButton>
-          <StatusGlyph st={st} accent={accent} size={16} animate={visible} />
         </div>
       </div>
       <div className={s.time}>

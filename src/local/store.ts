@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { queryClient } from '../app/queryClient'
 import { toast } from '../app/toast'
 import { pluralRu } from '../lib/format'
 import { invoke, isTauri } from '../lib/tauri'
@@ -8,6 +9,7 @@ import {
   type LocalLibraryConfig,
   type LocalTrackRecord,
   type LocalViewMode,
+  type TagUpdates,
 } from './types'
 
 interface LocalLibraryState {
@@ -26,6 +28,9 @@ interface LocalLibraryState {
   addFolder(): Promise<void>
   removeFolder(folderPath: string): Promise<void>
   setViewMode(mode: LocalViewMode): void
+  setRating(trackKey: string, rating: number): Promise<void>
+  incrementPlayCount(trackKey: string): Promise<void>
+  updateTrackTags(localPaths: string[], updates: TagUpdates): Promise<void>
 }
 
 let initPromise: Promise<void> | null = null
@@ -62,7 +67,7 @@ export const useLocalLibrary = create<LocalLibraryState>((set, get) => ({
         set({
           folders: cfg.folders ?? [],
           initialized: Boolean(cfg.initialized),
-          viewMode: cfg.viewMode === 'table' ? 'table' : 'grid',
+          viewMode: cfg.viewMode === 'table' || cfg.viewMode === 'smart' ? cfg.viewMode : 'grid',
           records: recs ?? [],
           tracks: (recs ?? []).map(localRecordToTrack),
           loaded: true,
@@ -179,5 +184,88 @@ export const useLocalLibrary = create<LocalLibraryState>((set, get) => ({
       initialized: st.initialized,
       viewMode: mode,
     }).catch(() => {})
+  },
+
+  async setRating(trackKey: string, rating: number) {
+    const clamped = Math.max(0, Math.min(5, Math.round(rating)))
+    set((st) => ({
+      records: st.records.map((r) => (r.id === trackKey ? { ...r, rating: clamped } : r)),
+      tracks: st.tracks.map((t) => (t.key === trackKey ? { ...t, rating: clamped } : t)),
+    }))
+    void import('../player/store').then((m) => m.usePlayer.getState().updateTrack(trackKey, { rating: clamped }))
+    if (!isTauri()) return
+    try {
+      const updated = await invoke<LocalTrackRecord>('local_set_track_rating', {
+        trackId: trackKey,
+        rating: clamped,
+      })
+      const mapped = localRecordToTrack(updated)
+      set((st) => ({
+        records: st.records.map((r) => (r.id === trackKey ? updated : r)),
+        tracks: st.tracks.map((t) => (t.key === trackKey ? mapped : t)),
+      }))
+    } catch (e) {
+      toast(`Не удалось сохранить рейтинг: ${e instanceof Error ? e.message : String(e)}`, 'error')
+    }
+  },
+
+  async incrementPlayCount(trackKey: string) {
+    const curRec = get().records.find((r) => r.id === trackKey)
+    const nextCount = (curRec?.playCount ?? 0) + 1
+    set((st) => ({
+      records: st.records.map((r) => (r.id === trackKey ? { ...r, playCount: nextCount } : r)),
+      tracks: st.tracks.map((t) => (t.key === trackKey ? { ...t, playCount: nextCount } : t)),
+    }))
+    void import('../player/store').then((m) => m.usePlayer.getState().updateTrack(trackKey, { playCount: nextCount }))
+    if (!isTauri()) return
+    try {
+      const updated = await invoke<LocalTrackRecord | null>('local_increment_play_count', { trackId: trackKey })
+      if (updated) {
+        const mapped = localRecordToTrack(updated)
+        set((st) => ({
+          records: st.records.map((r) => (r.id === trackKey ? updated : r)),
+          tracks: st.tracks.map((t) => (t.key === trackKey ? mapped : t)),
+        }))
+        void import('../player/store').then((m) =>
+          m.usePlayer.getState().updateTrack(trackKey, { playCount: mapped.playCount }),
+        )
+      }
+    } catch {
+      /* ignore background counter error */
+    }
+  },
+
+  async updateTrackTags(localPaths: string[], updates: TagUpdates) {
+    if (!isTauri()) {
+      toast('Редактирование тегов доступно в настольном приложении', 'info')
+      return
+    }
+    const recs = await invoke<LocalTrackRecord[]>('update_local_track_tags', {
+      localPaths,
+      updates,
+    })
+    const tracks = (recs ?? []).map(localRecordToTrack)
+    set({ records: recs ?? [], tracks })
+    const pathSet = new Set(localPaths.map((p) => p.toLowerCase()))
+    const playerMod = await import('../player/store')
+    const player = playerMod.usePlayer.getState()
+    for (const t of tracks) {
+      if (t.localPath && pathSet.has(t.localPath.toLowerCase())) {
+        player.updateTrack(t.key, {
+          title: t.title,
+          artist: t.artist,
+          album: t.album,
+          albumArtist: t.albumArtist,
+          genre: t.genre,
+          year: t.year,
+          trackNumber: t.trackNumber,
+          cover: t.cover,
+          artists: t.artists,
+        })
+        if (updates.lyrics !== undefined) {
+          void queryClient.invalidateQueries({ queryKey: ['lyrics', t.key] })
+        }
+      }
+    }
   },
 }))

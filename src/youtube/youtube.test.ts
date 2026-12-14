@@ -22,7 +22,6 @@ import { normalizeTrackForSongLyrics } from '../app/lyrics'
 import { ServiceRail } from '../app/ServiceRail'
 import { useSession } from '../app/session'
 import { useUi } from '../app/ui'
-import { useExtensionBridge } from '../onboarding/store'
 import { SettingsPage } from '../pages/Settings'
 import { YtHome, YtSearchPage, YtYouPage } from '../pages/yt/YtPages'
 import { playYouTubeTracks } from '../pages/yt/YtVideoCard'
@@ -45,8 +44,7 @@ function setSsrState<T extends object>(
 describe('YouTube normalization, lyrics cleaning, captions, Queue stage launch, and strict auth gate', () => {
   beforeEach(() => {
     setSsrState(useYtLocal, { history: [], watchLater: [], liked: [] })
-    setSsrState(useYtSession, { phase: 'signed-out', user: null })
-    setSsrState(useExtensionBridge, { pairing: false, error: null, outcomes: {} })
+    setSsrState(useYtSession, { phase: 'signed-out', user: null, loginOpen: false, error: null })
     setSsrState(useUi, { nowPlaying: false, tab: 'lyrics', fullscreen: false })
   })
 
@@ -168,45 +166,36 @@ describe('YouTube normalization, lyrics cleaning, captions, Queue stage launch, 
     expect(useYtLocal.getState().isLikedLocal(sample.key)).toBe(true)
   })
 
-  test('signed-out and checking YouTube routes render clean ServiceSignIn without chips or guest feeds', () => {
+  test('YouTube home/search work autonomously in guest mode while personal tabs prompt in-app sign-in', () => {
     const qc = new QueryClient()
 
-    setSsrState(useYtSession, { phase: 'checking', user: null })
-    const checkingHtml = renderToStaticMarkup(
-      createElement(QueryClientProvider, { client: qc }, createElement(YtHome)),
-    )
-    expect(checkingHtml).toContain('data-service="youtube"')
-    expect(checkingHtml).toContain('Проверяем подключение YouTube…')
-    expect(checkingHtml).not.toContain('Категории YouTube')
-
-    setSsrState(useYtSession, { phase: 'signed-out', user: null })
+    setSsrState(useYtSession, { phase: 'signed-out', user: null, loginOpen: false, error: null })
     const homeHtml = renderToStaticMarkup(
       createElement(QueryClientProvider, { client: qc }, createElement(YtHome)),
     )
-    expect(homeHtml).toContain('data-service="youtube"')
-    expect(homeHtml).toContain('Войти через браузер')
-    expect(homeHtml).toContain('Установить расширение')
-    expect(homeHtml).not.toContain('Подробнее о защите данных')
-    expect(homeHtml).not.toContain('Chrome Web Store')
-    expect(homeHtml).not.toContain('Категории YouTube')
-    expect(homeHtml).not.toContain('Рекомендации')
-
-    const youHtml = renderToStaticMarkup(
-      createElement(QueryClientProvider, { client: qc }, createElement(YtYouPage, { tab: 'history' })),
-    )
-    expect(youHtml).toContain('data-service="youtube"')
-    expect(youHtml).toContain('Войти через браузер')
-    expect(youHtml).not.toContain('Гостевой режим')
+    expect(homeHtml).toContain('Категории YouTube')
+    expect(homeHtml).toContain('Войти в YouTube')
+    expect(homeHtml).not.toContain('Установить расширение')
 
     const searchHtml = renderToStaticMarkup(
       createElement(QueryClientProvider, { client: qc }, createElement(YtSearchPage, { q: 'rock' })),
     )
-    expect(searchHtml).toContain('data-service="youtube"')
-    expect(searchHtml).not.toContain('Поиск в YouTube')
+    expect(searchHtml).toContain('Поиск в YouTube')
+
+    const channelHtml = renderToStaticMarkup(
+      createElement(QueryClientProvider, { client: qc }, createElement(YtYouPage, { tab: 'channel' })),
+    )
+    expect(channelHtml).toContain('data-service="youtube"')
+    expect(channelHtml).toContain('Войти в YouTube')
+    expect(channelHtml).not.toContain('Установить расширение')
+
+    const historyHtml = renderToStaticMarkup(
+      createElement(QueryClientProvider, { client: qc }, createElement(YtYouPage, { tab: 'history' })),
+    )
+    expect(historyHtml).toContain('История')
 
     const railHtml = renderToStaticMarkup(createElement(ServiceRail))
-    expect(railHtml).toContain('title="YouTube — войти"')
-    expect(railHtml).not.toContain('гостевой режим')
+    expect(railHtml).toContain('title="YouTube (гостевой режим)"')
 
     setSsrState(useSession, { phase: 'none', user: null, loggingIn: false, browserPending: false, error: null })
     setSsrState(useScSession, { phase: 'signed-out', user: null, signingIn: false, browserPending: false, error: null })
@@ -215,15 +204,13 @@ describe('YouTube normalization, lyrics cleaning, captions, Queue stage launch, 
     const settingsHtml = renderToStaticMarkup(
       createElement(QueryClientProvider, { client: qc }, createElement(SettingsPage)),
     )
-    expect(settingsHtml).toContain('Не подключён')
-    expect(settingsHtml).not.toContain('Гостевой режим')
+    expect(settingsHtml).toContain('Без аккаунта · поиск и воспроизведение доступны')
+    expect(settingsHtml).toContain('Войти в YouTube')
     expect(settingsHtml).toContain('Alcyrel Мост')
     expect(settingsHtml).toContain('Установить')
     expect(settingsHtml).toContain('Синхронизировать')
     expect(settingsHtml).not.toContain('Chrome Web Store')
     expect(settingsHtml).not.toContain('127.0.0.1')
-    expect(settingsHtml).not.toContain('Настроить')
-    expect(settingsHtml).not.toContain('Папка расширения')
   })
 
   test('ytSearchFilterArgs maps UI filters to backend args and drops defaults', () => {

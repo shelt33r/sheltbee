@@ -1,12 +1,14 @@
 //! Local audio library scanner, metadata & cover extractor, and portable index storage.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
+use std::time::{SystemTime, UNIX_EPOCH};
 
+use lofty::config::WriteOptions;
 use lofty::file::{AudioFile, FileType, TaggedFileExt};
-use lofty::picture::{MimeType, PictureType};
+use lofty::picture::{MimeType, Picture, PictureType};
 use lofty::probe::Probe;
-use lofty::tag::{Accessor, ItemKey};
+use lofty::tag::{Accessor, ItemKey, Tag};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use tauri::Manager;
@@ -43,6 +45,19 @@ pub struct LocalTrack {
     pub bitrate: Option<u32>,
     pub codec: String,
     pub cover_path: Option<String>,
+    #[serde(default)]
+    pub rating: u8,
+    #[serde(default)]
+    pub play_count: u32,
+    #[serde(default)]
+    pub added_at: u64,
+}
+
+fn now_ms() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_millis() as u64)
+        .unwrap_or(0)
 }
 
 pub fn is_supported_audio(path: &Path) -> bool {
@@ -223,6 +238,9 @@ fn extract_track(file_path: &Path, cleaned_path: String, covers_dir: &Path) -> L
         bitrate,
         codec,
         cover_path,
+        rating: 0,
+        play_count: 0,
+        added_at: 0,
     }
 }
 
@@ -289,6 +307,17 @@ pub async fn scan_local_folders(paths: Vec<String>) -> Result<Vec<LocalTrack>, S
     let library_path = portable::local_library_path()?;
 
     tauri::async_runtime::spawn_blocking(move || {
+        let mut existing_meta: HashMap<String, (u8, u32, u64)> = HashMap::new();
+        if library_path.is_file() {
+            if let Ok(raw) = std::fs::read_to_string(&library_path) {
+                if let Ok(prev) = serde_json::from_str::<Vec<LocalTrack>>(&raw) {
+                    for t in prev {
+                        existing_meta.insert(t.id, (t.rating.min(5), t.play_count, t.added_at));
+                    }
+                }
+            }
+        }
+        let scan_ts = now_ms();
         let mut seen = HashSet::new();
         let mut tracks = Vec::new();
 
@@ -315,7 +344,15 @@ pub async fn scan_local_folders(paths: Vec<String>) -> Result<Vec<LocalTrack>, S
                 if !seen.insert(dedupe_key) {
                     continue;
                 }
-                tracks.push(extract_track(&canon, cleaned, &covers_dir));
+                let mut track = extract_track(&canon, cleaned, &covers_dir);
+                if let Some(&(rating, play_count, added_at)) = existing_meta.get(&track.id) {
+                    track.rating = rating;
+                    track.play_count = play_count;
+                    track.added_at = if added_at > 0 { added_at } else { scan_ts };
+                } else {
+                    track.added_at = scan_ts;
+                }
+                tracks.push(track);
             }
         }
 
@@ -569,6 +606,302 @@ pub async fn get_local_track_lyrics(
     }))
 }
 
+#[derive(Clone, Debug, Default, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TagUpdates {
+    pub title: Option<String>,
+    pub artist: Option<String>,
+    pub album: Option<String>,
+    pub album_artist: Option<String>,
+    pub genre: Option<String>,
+    pub year: Option<u32>,
+    #[serde(default)]
+    pub clear_year: bool,
+    pub track_number: Option<u32>,
+    #[serde(default)]
+    pub clear_track_number: bool,
+    pub lyrics: Option<String>,
+    pub cover_image_path: Option<String>,
+    #[serde(default)]
+    pub remove_cover: bool,
+}
+
+fn detect_image_mime(path: &Path, bytes: &[u8]) -> MimeType {
+    if bytes.starts_with(&[0x89, b'P', b'N', b'G']) {
+        return MimeType::Png;
+    }
+    if bytes.starts_with(b"GIF8") {
+        return MimeType::Gif;
+    }
+    if bytes.starts_with(b"BM") {
+        return MimeType::Bmp;
+    }
+    if bytes.len() >= 12 && &bytes[0..4] == b"RIFF" && &bytes[8..12] == b"WEBP" {
+        return MimeType::Unknown("image/webp".to_string());
+    }
+    match path
+        .extension()
+        .and_then(|e| e.to_str())
+        .map(|s| s.to_ascii_lowercase())
+        .as_deref()
+    {
+        Some("png") => MimeType::Png,
+        Some("gif") => MimeType::Gif,
+        Some("bmp") => MimeType::Bmp,
+        Some("webp") => MimeType::Unknown("image/webp".to_string()),
+        _ => MimeType::Jpeg,
+    }
+}
+
+fn load_library_sync(library_path: &Path) -> Result<Vec<LocalTrack>, String> {
+    if !library_path.is_file() {
+        return Ok(Vec::new());
+    }
+    let raw = std::fs::read_to_string(library_path)
+        .map_err(|e| format!("read local_library failed: {e}"))?;
+    serde_json::from_str(&raw).map_err(|e| format!("parse local_library failed: {e}"))
+}
+
+fn save_library_sync(library_path: &Path, tracks: &mut [LocalTrack]) -> Result<(), String> {
+    tracks.sort_by(|a, b| {
+        a.album_artist
+            .to_lowercase()
+            .cmp(&b.album_artist.to_lowercase())
+            .then_with(|| a.album.to_lowercase().cmp(&b.album.to_lowercase()))
+            .then_with(|| a.track_number.unwrap_or(u32::MAX).cmp(&b.track_number.unwrap_or(u32::MAX)))
+            .then_with(|| a.title.to_lowercase().cmp(&b.title.to_lowercase()))
+    });
+    let bytes = serde_json::to_vec_pretty(tracks)
+        .map_err(|e| format!("serialize local_library failed: {e}"))?;
+    portable::write_atomic(library_path, &bytes)
+}
+
+#[tauri::command]
+pub async fn local_read_embedded_lyrics(local_path: String) -> Result<Option<String>, String> {
+    let path = PathBuf::from(&local_path);
+    if !path.is_file() {
+        return Ok(None);
+    }
+    tauri::async_runtime::spawn_blocking(move || {
+        let probed = probe_local_lyrics_sync(&path);
+        Ok(probed.tag_lyrics)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+pub async fn update_local_track_tags(
+    local_paths: Vec<String>,
+    updates: TagUpdates,
+) -> Result<Vec<LocalTrack>, String> {
+    if local_paths.is_empty() {
+        return Err("Не выбраны файлы для редактирования тегов.".into());
+    }
+    let covers_dir = portable::covers_dir()?;
+    let library_path = portable::local_library_path()?;
+
+    tauri::async_runtime::spawn_blocking(move || {
+        let new_cover = if let Some(ref img_path_str) = updates.cover_image_path {
+            let img_path = PathBuf::from(img_path_str);
+            let bytes = std::fs::read(&img_path)
+                .map_err(|e| format!("Не удалось прочитать файл обложки: {e}"))?;
+            if bytes.is_empty() {
+                return Err("Файл обложки пуст.".into());
+            }
+            let mime = detect_image_mime(&img_path, &bytes);
+            let img_hash = short_sha256(&bytes);
+            let ext = cover_extension(Some(&mime));
+            Some((bytes, mime, img_hash, ext))
+        } else {
+            None
+        };
+
+        let mut library = load_library_sync(&library_path)?;
+
+        for raw_path in &local_paths {
+            let p = PathBuf::from(raw_path);
+            if !p.is_file() {
+                return Err(format!("Файл не найден: {raw_path}"));
+            }
+            let canon = std::fs::canonicalize(&p).unwrap_or_else(|_| p.clone());
+            let cleaned = portable::clean_path(&canon);
+            let id = track_id_for_path(&cleaned);
+
+            let mut tagged = Probe::open(&canon)
+                .map_err(|e| format!("Не удалось открыть аудиофайл: {e}"))?
+                .guess_file_type()
+                .map_err(|e| format!("Не удалось определить формат файла: {e}"))?
+                .read()
+                .map_err(|e| format!("Не удалось прочитать теги файла: {e}"))?;
+
+            let tag_type = tagged
+                .primary_tag()
+                .or_else(|| tagged.first_tag())
+                .map(|t| t.tag_type())
+                .unwrap_or_else(|| tagged.primary_tag_type());
+
+            if tagged.tag(tag_type).is_none() {
+                tagged.insert_tag(Tag::new(tag_type));
+            }
+
+            {
+                let tag = tagged
+                    .tag_mut(tag_type)
+                    .ok_or_else(|| "Не удалось инициализировать тег файла.".to_string())?;
+
+                if let Some(ref v) = updates.title {
+                    let t = v.trim();
+                    if t.is_empty() {
+                        tag.remove_title();
+                    } else {
+                        tag.set_title(t.to_string());
+                    }
+                }
+                if let Some(ref v) = updates.artist {
+                    let a = v.trim();
+                    if a.is_empty() {
+                        tag.remove_artist();
+                    } else {
+                        tag.set_artist(a.to_string());
+                    }
+                }
+                if let Some(ref v) = updates.album {
+                    let al = v.trim();
+                    if al.is_empty() {
+                        tag.remove_album();
+                    } else {
+                        tag.set_album(al.to_string());
+                    }
+                }
+                if let Some(ref v) = updates.album_artist {
+                    let aa = v.trim();
+                    if aa.is_empty() {
+                        tag.remove_key(&ItemKey::AlbumArtist);
+                    } else {
+                        tag.insert_text(ItemKey::AlbumArtist, aa.to_string());
+                    }
+                }
+                if let Some(ref v) = updates.genre {
+                    let g = v.trim();
+                    if g.is_empty() {
+                        tag.remove_genre();
+                    } else {
+                        tag.set_genre(g.to_string());
+                    }
+                }
+                if updates.clear_year {
+                    tag.remove_year();
+                } else if let Some(y) = updates.year {
+                    tag.set_year(y);
+                }
+                if updates.clear_track_number {
+                    tag.remove_track();
+                } else if let Some(tn) = updates.track_number {
+                    tag.set_track(tn);
+                }
+                if let Some(ref v) = updates.lyrics {
+                    let lyr = v.trim();
+                    if lyr.is_empty() {
+                        tag.remove_key(&ItemKey::Lyrics);
+                    } else {
+                        tag.insert_text(ItemKey::Lyrics, lyr.to_string());
+                    }
+                }
+
+                if updates.remove_cover {
+                    tag.remove_picture_type(PictureType::CoverFront);
+                    let count = tag.picture_count();
+                    for idx in (0..count).rev() {
+                        let _ = tag.remove_picture(idx as usize);
+                    }
+                } else if let Some((ref bytes, ref mime, _, _)) = new_cover {
+                    let count = tag.picture_count();
+                    for idx in (0..count).rev() {
+                        let _ = tag.remove_picture(idx as usize);
+                    }
+                    tag.push_picture(Picture::new_unchecked(
+                        PictureType::CoverFront,
+                        Some(mime.clone()),
+                        None,
+                        bytes.clone(),
+                    ));
+                }
+            }
+
+            tagged
+                .save_to_path(&canon, WriteOptions::default())
+                .map_err(|e| format!("Не удалось сохранить теги в файл: {e}"))?;
+
+            let mut refreshed = extract_track(&canon, cleaned, &covers_dir);
+            if updates.remove_cover {
+                refreshed.cover_path = None;
+            } else if let Some((ref bytes, _, ref img_hash, ext)) = new_cover {
+                let alb_key = cover_hash_key(&refreshed.album_artist, &refreshed.album, bytes);
+                let dest = covers_dir.join(format!("{alb_key}_{img_hash}.{ext}"));
+                if !dest.is_file() {
+                    portable::write_atomic(&dest, bytes)?;
+                }
+                refreshed.cover_path = Some(portable::clean_path(&dest));
+            }
+
+            if let Some(existing) = library.iter_mut().find(|t| t.id == id || t.path.eq_ignore_ascii_case(&refreshed.path)) {
+                refreshed.rating = existing.rating.min(5);
+                refreshed.play_count = existing.play_count;
+                refreshed.added_at = if existing.added_at > 0 { existing.added_at } else { now_ms() };
+                *existing = refreshed;
+            } else {
+                refreshed.added_at = now_ms();
+                library.push(refreshed);
+            }
+        }
+
+        save_library_sync(&library_path, &mut library)?;
+        Ok(library)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+pub async fn local_set_track_rating(track_id: String, rating: u8) -> Result<LocalTrack, String> {
+    let library_path = portable::local_library_path()?;
+    let clamped = rating.min(5);
+    tauri::async_runtime::spawn_blocking(move || {
+        let mut library = load_library_sync(&library_path)?;
+        let Some(pos) = library.iter().position(|t| t.id == track_id) else {
+            return Err("Трек не найден в локальной библиотеке.".into());
+        };
+        library[pos].rating = clamped;
+        let updated = library[pos].clone();
+        let bytes = serde_json::to_vec_pretty(&library)
+            .map_err(|e| format!("serialize local_library failed: {e}"))?;
+        portable::write_atomic(&library_path, &bytes)?;
+        Ok(updated)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+pub async fn local_increment_play_count(track_id: String) -> Result<Option<LocalTrack>, String> {
+    let library_path = portable::local_library_path()?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let mut library = load_library_sync(&library_path)?;
+        let Some(pos) = library.iter().position(|t| t.id == track_id) else {
+            return Ok(None);
+        };
+        library[pos].play_count = library[pos].play_count.saturating_add(1);
+        let updated = library[pos].clone();
+        let bytes = serde_json::to_vec_pretty(&library)
+            .map_err(|e| format!("serialize local_library failed: {e}"))?;
+        portable::write_atomic(&library_path, &bytes)?;
+        Ok(Some(updated))
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -600,5 +933,28 @@ mod tests {
         assert!(has_lrc_timestamps("[1:05]Line"));
         assert!(!has_lrc_timestamps("Just plain lyrics without timestamps"));
         assert!(!has_lrc_timestamps("[Verse 1]"));
+    }
+
+    #[test]
+    fn deserializes_legacy_local_track_with_default_rating_and_play_count() {
+        let raw = r#"{
+            "id": "local_1234",
+            "path": "C:/Music/test.flac",
+            "title": "Test",
+            "artist": "Artist",
+            "album": "Album",
+            "albumArtist": "Artist",
+            "genre": "Electronic",
+            "year": 2025,
+            "trackNumber": 1,
+            "duration": 180,
+            "bitrate": 900,
+            "codec": "FLAC",
+            "coverPath": null
+        }"#;
+        let t: LocalTrack = serde_json::from_str(raw).expect("parse legacy LocalTrack");
+        assert_eq!(t.rating, 0);
+        assert_eq!(t.play_count, 0);
+        assert_eq!(t.added_at, 0);
     }
 }

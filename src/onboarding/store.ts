@@ -31,13 +31,13 @@ export interface BridgePromptPersisted {
   extensionConnected: boolean
 }
 
-export function shouldAutoShowBridgePrompt(opts: {
+export function shouldAutoShowBridgePrompt(_opts: {
   dontShowAgain: boolean
   extensionConnected: boolean
   ytSignedIn: boolean
   isDemo: boolean
 }): boolean {
-  return !opts.dontShowAgain && !opts.extensionConnected && !opts.ytSignedIn && !opts.isDemo
+  return false
 }
 
 export function isPlatformSignedIn(id: OnlineServiceId): boolean {
@@ -377,30 +377,4 @@ export async function initExtensionBridge(): Promise<void> {
   })
 
   if (dontShowAgain || extensionConnected || isDemo) return
-
-  const decideStartupPrompt = () => {
-    const ytPhase = useYtSession.getState().phase
-    if (ytPhase === 'checking') return false
-    if (ytPhase === 'signed-in') {
-      useExtensionBridge.setState({ extensionConnected: true })
-      persistPromptState({ dontShowAgain, extensionConnected: true })
-      return true
-    }
-    const open = shouldAutoShowBridgePrompt({
-      dontShowAgain: useExtensionBridge.getState().dontShowAgain,
-      extensionConnected: useExtensionBridge.getState().extensionConnected,
-      ytSignedIn: false,
-      isDemo,
-    })
-    if (open) {
-      useExtensionBridge.setState({ modalOpen: true, selected: defaultSelectedPlatforms() })
-    }
-    return true
-  }
-
-  if (!decideStartupPrompt()) {
-    const unsub = useYtSession.subscribe(() => {
-      if (decideStartupPrompt()) unsub()
-    })
-  }
 }

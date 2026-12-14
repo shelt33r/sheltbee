@@ -2,7 +2,7 @@ import { convertFileSrc } from '@tauri-apps/api/core'
 import { isTauri } from '../lib/tauri'
 import type { Cover, Track } from '../vk/models'
 
-export type LocalViewMode = 'grid' | 'table'
+export type LocalViewMode = 'grid' | 'table' | 'smart'
 
 export interface LocalTrackRecord {
   id: string
@@ -18,6 +18,24 @@ export interface LocalTrackRecord {
   bitrate?: number | null
   codec: string
   coverPath?: string | null
+  rating?: number
+  playCount?: number
+  addedAt?: number
+}
+
+export interface TagUpdates {
+  title?: string
+  artist?: string
+  album?: string
+  albumArtist?: string
+  genre?: string
+  year?: number
+  clearYear?: boolean
+  trackNumber?: number
+  clearTrackNumber?: boolean
+  lyrics?: string
+  coverImagePath?: string
+  removeCover?: boolean
 }
 
 export interface LocalLibraryConfig {
@@ -81,6 +99,9 @@ export function localRecordToTrack(rec: LocalTrackRecord): Track {
     trackNumber: rec.trackNumber ?? undefined,
     bitrate: rec.bitrate ?? undefined,
     codec: rec.codec || '',
+    rating: rec.rating ?? 0,
+    playCount: rec.playCount ?? 0,
+    addedAt: rec.addedAt ?? 0,
   }
 }
 

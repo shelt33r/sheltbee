@@ -1,0 +1,32 @@
+.root {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.root[data-compact] {
+  gap: 1px;
+}
+
+.starBtn {
+  display: inline-grid;
+  place-items: center;
+  padding: 2px;
+  border-radius: 4px;
+  color: rgba(235, 235, 245, 0.28);
+  cursor: pointer;
+  transition: color 120ms var(--ease-out), transform 100ms var(--ease-out);
+}
+
+.root[data-compact] .starBtn {
+  padding: 1px;
+}
+
+.starBtn[data-filled] {
+  color: #ffb340;
+}
+
+.starBtn:hover {
+  color: #ffd070;
+  transform: scale(1.14);
+}

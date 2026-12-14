@@ -319,7 +319,15 @@ export function Sidebar() {
     (service === 'spotify' && spPhase === 'signed-out' && !spBrowserUser) ||
     (service === 'youtube' && ytPhase === 'signed-out')
   const footerTitle = mine ? 'SheltBee' : signedIn && user?.name ? user.name : svcName
-  const footerSub = mine ? 'Недавние и альбомы' : signedIn ? svcName : signedOut ? 'Войти в аккаунт' : 'Проверка входа…'
+  const footerSub = mine
+    ? 'Недавние и альбомы'
+    : signedIn
+      ? svcName
+      : service === 'youtube' && signedOut
+        ? 'Гостевой режим · Войти'
+        : signedOut
+          ? 'Войти в аккаунт'
+          : 'Проверка входа…'
   return (
     <nav className={s.sidebar} aria-label="Разделы">
       <div className={s.brand} data-tauri-drag-region>

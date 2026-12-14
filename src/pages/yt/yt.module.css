@@ -5,6 +5,22 @@
   padding-bottom: 36px;
 }
 
+.homeTopRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.homeTopRow .chipsBar {
+  flex: 1;
+  min-width: 0;
+}
+
+.homeLoginWrap {
+  flex: none;
+  padding-bottom: 4px;
+}
+
 /* ── Compact category filter pills (no dark bar, zero wasted header height) ── */
 .chipsBar {
   display: flex;
